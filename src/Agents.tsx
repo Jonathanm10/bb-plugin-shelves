@@ -38,9 +38,15 @@ export function useSubthreadCounts(): ReadonlyMap<string, number> {
   return useMemo(() => subthreadCounts(threads), [threads]);
 }
 
-/** The Agents tabs show only on a thread that has subthreads. */
+/**
+ * The Agents tabs show on a thread that has subthreads, and until the thread
+ * list is ready: a tab hidden on a cold load loses its place as the selected
+ * tab, and bb keeps another one selected once it comes back.
+ */
 export function useHasSubthreads({ threadId }: ExperimentalThreadTabProps): boolean {
-  return (useSubthreadCounts().get(threadId) ?? 0) > 0;
+  const { status } = useSidebarThreads();
+  const count = useSubthreadCounts().get(threadId) ?? 0;
+  return status !== "ready" || count > 0;
 }
 
 function agentThreadIdOf(params: JsonValue | null): string | null {
@@ -55,13 +61,20 @@ function openAgentTab(panel: ExperimentalPanelController, thread: PluginSidebarT
 
 /** The fixed Agents tab: the open thread's subthreads. */
 export function AgentsTab({ threadId }: ExperimentalThreadTabProps) {
-  const { threads } = useSidebarThreads();
+  const { status, threads } = useSidebarThreads();
   const { sort } = useChildThreadDisplayValue(useSidebarSettings());
   const panel = useAppPanel();
   const navigate = useBbNavigate();
   const subthreads = subthreadsOf(threads, threadId, sort);
   const askingParentIds = useMemo(() => threadsWithAskingDescendants(threads), [threads]);
 
+  if (status !== "ready") {
+    return (
+      <p className="text-xs text-muted-foreground">
+        {status === "loading" ? "Loading subthreads…" : "Couldn't load subthreads."}
+      </p>
+    );
+  }
   if (subthreads.length === 0) {
     return <p className="text-xs text-muted-foreground">No subthreads.</p>;
   }

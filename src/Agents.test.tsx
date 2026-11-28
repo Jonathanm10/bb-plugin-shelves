@@ -87,6 +87,13 @@ describe("Agents tabs", () => {
     expect(screen.getByText("visible")).toBeTruthy();
   });
 
+  it("stay while the thread list loads, so a selected Agents tab keeps its place", () => {
+    renderSlot({ component: Visible }, tabProps, {
+      sidebarThreads: { status: "loading", threads: [], projects: [] },
+    });
+    expect(screen.getByText("visible")).toBeTruthy();
+  });
+
   it("hide on a thread whose only subthread is archived", () => {
     renderSlot({ component: Visible }, tabProps, options([parent, archived]));
     expect(screen.getByText("hidden")).toBeTruthy();
@@ -143,6 +150,13 @@ describe("Agents tab", () => {
     const rendered = renderSlot({ component: AgentsTab }, tabProps, options(threads));
     fireEvent.click(screen.getByRole("link", { name: "Open subthread: Older child" }));
     expect(rendered.linkCalls).toEqual([{ href: older.href, split: false }]);
+  });
+
+  it("says it is loading until the thread list is ready", () => {
+    renderSlot({ component: AgentsTab }, tabProps, {
+      sidebarThreads: { status: "loading", threads: [], projects: [] },
+    });
+    expect(screen.getByText("Loading subthreads…")).toBeTruthy();
   });
 
   it("says so when every subthread is archived", () => {
