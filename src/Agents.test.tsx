@@ -153,22 +153,26 @@ describe("Agents tabs", () => {
     expect(count).toHaveBeenCalledTimes(2);
   });
 
-  it("ask bb once however many tabs check the same thread", async () => {
-    const count = vi.fn(async () => ({ total: 0 }));
-    renderSlot(
-      {
-        component: (props: ExperimentalThreadTabProps) => (
-          <>
-            <Visible {...props} />
-            <Visible {...props} />
-          </>
-        ),
-      },
-      tabProps,
+  it("ignore a count still in flight from before a child showed", async () => {
+    const releases: Array<(total: number) => void> = [];
+    const count = vi.fn(
+      () => new Promise<{ total: number }>((resolve) => releases.push((total) => resolve({ total }))),
+    );
+    function Confirmed({ check }: { check: boolean }) {
+      return <span>{useConfirmedNoSubthreads("thr_parent", check) ? "none" : "unconfirmed"}</span>;
+    }
+    const rendered = renderSlot(
+      { component: Confirmed },
+      { check: true },
       options([parent], { sdk: { threads: { count } } }),
     );
-    expect(await screen.findAllByText("hidden")).toHaveLength(2);
-    expect(count).toHaveBeenCalledTimes(1);
+    rendered.rerender(<Confirmed check={false} />);
+    rendered.rerender(<Confirmed check />);
+    expect(count).toHaveBeenCalledTimes(2);
+    await act(async () => releases[0]!(0));
+    expect(screen.getByText("unconfirmed")).toBeTruthy();
+    await act(async () => releases[1]!(0));
+    expect(screen.getByText("none")).toBeTruthy();
   });
 });
 

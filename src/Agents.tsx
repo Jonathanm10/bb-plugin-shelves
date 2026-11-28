@@ -53,20 +53,6 @@ export function useHasSubthreads({ threadId }: ExperimentalThreadTabProps): bool
   return listed || !confirmedNone;
 }
 
-// One count per thread at a time, however many tabs ask.
-const pendingCounts = new Map<string, Promise<number>>();
-
-function countSubthreads(sdk: ReturnType<typeof useSdk>, threadId: string): Promise<number> {
-  const pending = pendingCounts.get(threadId);
-  if (pending) return pending;
-  const request = sdk.threads
-    .count({ parentThreadId: threadId })
-    .then(({ total }) => total)
-    .finally(() => pendingCounts.delete(threadId));
-  pendingCounts.set(threadId, request);
-  return request;
-}
-
 /**
  * Whether bb counted no subthreads for the thread since the list last showed
  * one. A child showing in the list forgets an earlier zero, so the next empty
@@ -81,12 +67,17 @@ export function useConfirmedNoSubthreads(threadId: string, check: boolean): bool
       return;
     }
     let current = true;
-    countSubthreads(sdk, threadId).then(
-      (total) => current && setAnswer({ threadId, total }),
-      // Only a successful zero hides the tabs: a failed count keeps them, and
-      // the Agents tab says "No subthreads." if the list has none.
-      () => undefined,
-    );
+    // Each check asks on its own: an answer to an earlier check, even one
+    // still in flight, says nothing about the children now.
+    sdk.threads
+      .count({ parentThreadId: threadId })
+      .then(({ total }) => total)
+      .then(
+        (total) => current && setAnswer({ threadId, total }),
+        // Only a successful zero hides the tabs: a failed count keeps them, and
+        // the Agents tab says "No subthreads." if the list has none.
+        () => undefined,
+      );
     return () => {
       current = false;
     };
