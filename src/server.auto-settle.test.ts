@@ -548,7 +548,6 @@ describe("automatic settle evaluation", () => {
         snoozePresets: "30m, 2h, 1d, 1w",
         inactiveThreadsEnabled: true,
         inactiveAfterHours: 6,
-        showRunningChildrenWhenCollapsed: true,
         autoSettleInactive: false,
         autoSettleAfterDays: 3,
         autoSettleOnMerge: false,

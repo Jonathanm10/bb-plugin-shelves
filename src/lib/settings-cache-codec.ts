@@ -25,7 +25,6 @@ export function decodeSettingsCache(input: unknown): SidebarSettingsValues | nul
     typeof value.snoozePresets !== "string" ||
     typeof value.inactiveThreadsEnabled !== "boolean" ||
     typeof value.inactiveAfterHours !== "number" ||
-    typeof value.showRunningChildrenWhenCollapsed !== "boolean" ||
     typeof value.autoSettleInactive !== "boolean" ||
     typeof value.autoSettleAfterDays !== "number" ||
     typeof value.autoSettleOnMerge !== "boolean"

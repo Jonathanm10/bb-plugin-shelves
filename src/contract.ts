@@ -46,7 +46,6 @@ export const sidebarSettingsSchema = z
       }),
     inactiveThreadsEnabled: z.boolean(),
     inactiveAfterHours: z.number().int().min(MIN_INACTIVE_AFTER_HOURS).max(MAX_INACTIVE_AFTER_HOURS),
-    showRunningChildrenWhenCollapsed: z.boolean(),
     autoSettleInactive: z.boolean(),
     autoSettleAfterDays: z.number().int().min(MIN_AUTO_SETTLE_AFTER_DAYS).max(MAX_AUTO_SETTLE_AFTER_DAYS),
     autoSettleOnMerge: z.boolean(),
@@ -95,7 +94,8 @@ export const threadInboxRpcContract = defineRpcContract({
     output: sidebarSettingsSchema,
   },
   updateSidebarSettings: {
-    // Save only edited fields. Full payloads from older clients remain valid.
+    // Save only edited fields. Full payloads from older clients remain valid
+    // unless they carry a removed setting.
     input: sidebarSettingsSchema.partial(),
     output: sidebarSettingsSchema,
   },

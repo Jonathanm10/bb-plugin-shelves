@@ -25,7 +25,6 @@ export interface SidebarSettingsValues {
   /** Deprecated compatibility values; the Inactive shelf is no longer rendered. */
   inactiveThreadsEnabled: boolean;
   inactiveAfterHours: number;
-  showRunningChildrenWhenCollapsed: boolean;
   autoSettleInactive: boolean;
   autoSettleAfterDays: number;
   autoSettleOnMerge: boolean;
@@ -59,7 +58,6 @@ export const DEFAULT_SIDEBAR_SETTINGS: SidebarSettingsValues = {
   snoozePresets: DEFAULT_SNOOZE_PRESET_CONFIG,
   inactiveThreadsEnabled: false,
   inactiveAfterHours: DEFAULT_INACTIVE_AFTER_HOURS,
-  showRunningChildrenWhenCollapsed: false,
   autoSettleInactive: true,
   autoSettleAfterDays: 7,
   autoSettleOnMerge: true,

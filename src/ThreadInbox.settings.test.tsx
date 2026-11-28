@@ -221,14 +221,11 @@ describe("sidebar settings", () => {
     expect(screen.queryByRole("button", { name: "Archive all settled threads" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Inactive shelf" })).toBeNull();
-    expect(screen.getByRole("switch", { name: "Show children that need attention" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
+    expect(screen.queryByRole("switch", { name: "Show children that need attention" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Snooze shortcuts"), {
       target: { value: "1h, Wait refresh=5h, Tonight=evening@20:00, Morning=tomorrow@08:30, Monday=next-week@10:00" },
     });
-    fireEvent.click(screen.getByRole("switch", { name: "Show children that need attention" }));
     fireEvent.change(screen.getByLabelText("Child threads sort field"), {
       target: { value: "activity" },
     });
@@ -242,7 +239,6 @@ describe("sidebar settings", () => {
       expect(saved).toEqual({
         ...defaultSidebarSettings,
         snoozePresets: "1h, Wait refresh=5h, Tonight=evening@20:00, Morning=tomorrow@08:30, Monday=next-week@10:00",
-        showRunningChildrenWhenCollapsed: false,
         childSortField: "activity",
         childSortDirection: "descending",
         childIconStyle: "provider",

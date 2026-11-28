@@ -6,7 +6,7 @@ import {
   type ChildThreadSortDirection,
   type ChildThreadSortField,
 } from "./sidebar-settings";
-import { SettingRow, SettingsSection, SettingsSelect, SwitchRow, type SettingsDraftSectionProps } from "./settings-ui";
+import { SettingRow, SettingsSection, SettingsSelect, type SettingsDraftSectionProps } from "./settings-ui";
 
 const CHILD_SORT_FIELD_LABELS: Record<ChildThreadSortField, string> = {
   created: "Date created",
@@ -24,15 +24,9 @@ const CHILD_SORT_DIRECTION_LABELS: Record<ChildThreadSortDirection, string> = {
 export function ChildThreadSettings({ draft, update, status }: SettingsDraftSectionProps) {
   return (
     <SettingsSection title="Child threads" status={status}>
-      <SwitchRow
-        title="Show children that need attention"
-        description="Keep children with a status visible while their list is collapsed."
-        checked={draft.showRunningChildrenWhenCollapsed}
-        onChange={(checked) => update("showRunningChildrenWhenCollapsed", checked)}
-      />
       <SettingRow
         title="Order"
-        description="Also used for subthreads in hover cards."
+        description="How subthreads are listed in a thread's hover card."
         control={
           <div className="flex flex-wrap items-center gap-2">
             <SettingsSelect
@@ -64,7 +58,7 @@ export function ChildThreadSettings({ draft, update, status }: SettingsDraftSect
       />
       <SettingRow
         title="Icon"
-        description="With provider icons, a parent's badge shows each agent once."
+        description="The mark beside the parent's name in a child thread's header."
         control={
           <SettingsSelect
             aria-label="Child thread icon"

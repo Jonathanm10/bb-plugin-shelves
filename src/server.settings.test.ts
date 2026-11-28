@@ -13,7 +13,6 @@ describe("lifecycle RPC", () => {
         snoozePresets: "10m, 4h",
         inactiveThreadsEnabled: false,
         inactiveAfterHours: 12,
-        showRunningChildrenWhenCollapsed: false,
         autoSettleInactive: false,
         autoSettleAfterDays: 7,
         autoSettleOnMerge: false,
@@ -31,7 +30,6 @@ describe("lifecycle RPC", () => {
       snoozePresets: "10m, 4h",
       inactiveThreadsEnabled: false,
       inactiveAfterHours: 12,
-      showRunningChildrenWhenCollapsed: false,
       autoSettleInactive: false,
       autoSettleAfterDays: 7,
       autoSettleOnMerge: false,
@@ -51,7 +49,6 @@ describe("lifecycle RPC", () => {
         snoozePresets: "10m, 4h",
         inactiveThreadsEnabled: false,
         inactiveAfterHours: 12,
-        showRunningChildrenWhenCollapsed: false,
         autoSettleInactive: false,
         autoSettleAfterDays: 7,
         autoSettleOnMerge: false,
@@ -99,7 +96,6 @@ describe("lifecycle RPC", () => {
         snoozePresets: "later",
         inactiveThreadsEnabled: true,
         inactiveAfterHours: 6,
-        showRunningChildrenWhenCollapsed: true,
         autoSettleInactive: true,
         autoSettleAfterDays: 3,
         autoSettleOnMerge: true,
@@ -156,7 +152,6 @@ describe("lifecycle RPC", () => {
       snoozePresets: "20m, 6h",
       inactiveThreadsEnabled: false,
       inactiveAfterHours: 18,
-      showRunningChildrenWhenCollapsed: false,
       autoSettleInactive: false,
       autoSettleAfterDays: 14,
       autoSettleOnMerge: false,
@@ -201,6 +196,29 @@ it("writes only JSON and keeps historical columns unchanged across reloads", asy
   disposers.push(() => reloaded.harness.lifecycle.dispose());
   await expect(reloaded.harness.behavior.callRpc("getSidebarSettings", {})).resolves.toEqual(next);
   expect(getSettings).toHaveBeenCalledTimes(1);
+});
+
+it("drops the removed attention setting from stored settings on the next save", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "shelves" });
+  await plugin(bb);
+  disposers.push(() => harness.lifecycle.dispose());
+  const db = bb.storage.database();
+  // What an install saved while the sidebar still listed children.
+  db.prepare("UPDATE sidebar_settings SET settings_json = ? WHERE id = 1").run(
+    JSON.stringify({ ...DEFAULT_SIDEBAR_SETTINGS, showRunningChildrenWhenCollapsed: true }),
+  );
+  const column = () => db.prepare("SELECT show_running_children_when_collapsed FROM sidebar_settings").get();
+  const columnBefore = column();
+  await expect(harness.behavior.callRpc("getSidebarSettings", {})).resolves.toEqual(DEFAULT_SIDEBAR_SETTINGS);
+  await expect(harness.behavior.callRpc("updateSidebarSettings", { dockShelves: false })).resolves.toEqual({
+    ...DEFAULT_SIDEBAR_SETTINGS,
+    dockShelves: false,
+  });
+  const { settings_json: stored } = db.prepare("SELECT settings_json FROM sidebar_settings").get() as {
+    settings_json: string;
+  };
+  expect(JSON.parse(stored)).not.toHaveProperty("showRunningChildrenWhenCollapsed");
+  expect(column()).toEqual(columnBefore);
 });
 
 it("defaults missing and invalid JSON fields without losing valid settings", async () => {
