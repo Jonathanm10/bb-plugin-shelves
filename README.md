@@ -79,7 +79,7 @@ Use Node 22; `mise.toml` pins it. If another Node comes first on your `PATH`, ru
 
 ## Credits
 
-Shelves is a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thread-inbox) by [Y. Siva Sai Krishna](https://github.com/ysskrishna), who built the sidebar this plugin started from. Thread Inbox is based on [BB Sidebar](https://github.com/yusuf8834/bb-sidebar) by Yusuf Akbulut, which adapts code from [bb-plugin-t3sidebar](https://github.com/SawyerHood/bb-plugin-t3sidebar), with inspiration from [Sidebar Pro](https://github.com/kr3t3n/bb-plugin-sidebar-pro) and [T3 Code](https://github.com/pingdotgg/t3code).
+Shelves is a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thread-inbox) by [Y. Siva Sai Krishna](https://github.com/ysskrishna), who built the sidebar this plugin started from. Thread Inbox is based on [BB Sidebar](https://github.com/yusuf8834/bb-sidebar) by Yusuf Akbulut, which adapts code from [bb-plugin-t3sidebar](https://github.com/SawyerHood/bb-plugin-t3sidebar), with inspiration from [Sidebar Pro](https://github.com/kr3t3n/bb-plugin-sidebar-pro) and [T3 Code](https://github.com/pingdotgg/t3code). The working glyph's pulse keyframes come from T3 Code.
 
 ## License
 
