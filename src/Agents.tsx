@@ -2,10 +2,11 @@
 // in the sidebar. The header's "Agents" button opens the Agents tab in bb's
 // side panel; a subthread picked there opens in a panel tab of its own, and a
 // modifier click opens it in the main view.
-import { useMemo, type MouseEvent } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import {
   ThreadChat,
   useBbNavigate,
+  useSdk,
   type ExperimentalPanelController,
   type ExperimentalThreadTabProps,
   type JsonValue,
@@ -39,14 +40,49 @@ export function useSubthreadCounts(): ReadonlyMap<string, number> {
 }
 
 /**
- * The Agents tabs show on a thread that has subthreads, and until the thread
- * list is ready: a tab hidden on a cold load loses its place as the selected
- * tab, and bb keeps another one selected once it comes back.
+ * The Agents tabs show on a thread that has subthreads, and until bb confirms
+ * it has none: a tab hidden for a moment loses its place as the selected tab,
+ * and bb keeps another one selected once it comes back. The sidebar list can
+ * say "ready" from a cached snapshot that misses a new child, so an empty
+ * answer from it is checked with a count from the server.
  */
 export function useHasSubthreads({ threadId }: ExperimentalThreadTabProps): boolean {
   const { status } = useSidebarThreads();
-  const count = useSubthreadCounts().get(threadId) ?? 0;
-  return status !== "ready" || count > 0;
+  const listed = (useSubthreadCounts().get(threadId) ?? 0) > 0;
+  const confirmedNone = useConfirmedNoSubthreads(threadId, status === "ready" && !listed);
+  return listed || !confirmedNone;
+}
+
+// One count per thread at a time, however many tabs ask.
+const pendingCounts = new Map<string, Promise<number>>();
+
+function countSubthreads(sdk: ReturnType<typeof useSdk>, threadId: string): Promise<number> {
+  const pending = pendingCounts.get(threadId);
+  if (pending) return pending;
+  const request = sdk.threads
+    .count({ parentThreadId: threadId })
+    .then(({ total }) => total)
+    .finally(() => pendingCounts.delete(threadId));
+  pendingCounts.set(threadId, request);
+  return request;
+}
+
+function useConfirmedNoSubthreads(threadId: string, check: boolean): boolean {
+  const sdk = useSdk();
+  const [answer, setAnswer] = useState<{ threadId: string; total: number } | null>(null);
+  useEffect(() => {
+    if (!check) return;
+    let current = true;
+    countSubthreads(sdk, threadId).then(
+      (total) => current && setAnswer({ threadId, total }),
+      // A failed count would keep an empty tab forever; trust the list instead.
+      () => current && setAnswer({ threadId, total: 0 }),
+    );
+    return () => {
+      current = false;
+    };
+  }, [sdk, threadId, check]);
+  return check && answer?.threadId === threadId && answer.total === 0;
 }
 
 function agentThreadIdOf(params: JsonValue | null): string | null {

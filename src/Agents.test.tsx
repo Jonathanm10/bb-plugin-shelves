@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { loadPluginApp, type RenderSlotOptions } from "@get-bb/plugin-sdk/testing/app";
 import type {
   ExperimentalPanelController,
@@ -94,9 +94,38 @@ describe("Agents tabs", () => {
     expect(screen.getByText("visible")).toBeTruthy();
   });
 
-  it("hide on a thread whose only subthread is archived", () => {
-    renderSlot({ component: Visible }, tabProps, options([parent, archived]));
-    expect(screen.getByText("hidden")).toBeTruthy();
+  it("hide on a thread once bb counts no subthreads for it", async () => {
+    const count = vi.fn(async () => ({ total: 0 }));
+    renderSlot({ component: Visible }, tabProps, options([parent, archived], { sdk: { threads: { count } } }));
+    expect(screen.getByText("visible")).toBeTruthy();
+    expect(await screen.findByText("hidden")).toBeTruthy();
+    expect(count).toHaveBeenCalledWith({ parentThreadId: "thr_parent" });
+  });
+
+  it("stay when a cached list misses a child bb still counts", async () => {
+    const count = vi.fn(async () => ({ total: 1 }));
+    renderSlot({ component: Visible }, tabProps, options([parent], { sdk: { threads: { count } } }));
+    await waitFor(() => expect(count).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.getByText("visible")).toBeTruthy();
+  });
+
+  it("ask bb once however many tabs check the same thread", async () => {
+    const count = vi.fn(async () => ({ total: 0 }));
+    renderSlot(
+      {
+        component: (props: ExperimentalThreadTabProps) => (
+          <>
+            <Visible {...props} />
+            <Visible {...props} />
+          </>
+        ),
+      },
+      tabProps,
+      options([parent], { sdk: { threads: { count } } }),
+    );
+    expect(await screen.findAllByText("hidden")).toHaveLength(2);
+    expect(count).toHaveBeenCalledTimes(1);
   });
 });
 
