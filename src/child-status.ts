@@ -4,9 +4,9 @@ import type { PluginSidebarThread, PluginSidebarThreadIndicator } from "@get-bb/
  * What a thread has to report, as a collapsed group's alert dots count it.
  *
  * One kind per thread, most urgent first: a failure beats a raised hand,
- * which beats finished work you have not read, which beats live work.
+ * which beats finished work you have not read.
  */
-export type ChildStatusKind = "failed" | "needs-you" | "done" | "working";
+export type ChildStatusKind = "failed" | "needs-you" | "done";
 
 /**
  * Every indicator this sidebar draws itself. bb adds kinds faster than the
@@ -53,11 +53,10 @@ export function unhandledIndicator(indicator: never): PluginSidebarThreadIndicat
  */
 export type ThreadWorking = (thread: PluginSidebarThread) => boolean;
 
-export function childStatusKind(thread: PluginSidebarThread, isWorking: ThreadWorking): ChildStatusKind | null {
+export function childStatusKind(thread: PluginSidebarThread): ChildStatusKind | null {
   if (threadFailed(thread)) return "failed";
   if (threadAsksForInput(thread)) return "needs-you";
   if (thread.indicator === "unread-success") return "done";
-  if (isWorking(thread)) return "working";
   return null;
 }
 
@@ -70,8 +69,6 @@ export function childStatusIndicator(kind: ChildStatusKind): PluginSidebarThread
       return "waiting-for-input";
     case "done":
       return "unread-success";
-    case "working":
-      return "runtime";
   }
 }
 

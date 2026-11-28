@@ -24,7 +24,7 @@ const MIN_PROJECT_GROUP_SIZE = 2;
 
 /** How many threads a collapsed group hides with one kind of news. */
 export interface GroupAlert {
-  kind: Exclude<ChildStatusKind, "working">;
+  kind: ChildStatusKind;
   count: number;
 }
 

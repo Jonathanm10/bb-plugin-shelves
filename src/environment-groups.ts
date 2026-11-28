@@ -110,9 +110,7 @@ function hiddenAlerts(
   const counts = new Map<ChildStatusKind | null, number>();
   for (const thread of threads) {
     if (shownIds.has(thread.id)) continue;
-    // Group dots carry news only; live work is never one, so nothing here
-    // asks whether a thread is working.
-    const kind = childStatusKind(withDescendantQuestion(thread, askingParentIds.has(thread.id)), () => false);
+    const kind = childStatusKind(withDescendantQuestion(thread, askingParentIds.has(thread.id)));
     counts.set(kind, (counts.get(kind) ?? 0) + 1);
   }
   return ALERT_KINDS.flatMap((kind) => {

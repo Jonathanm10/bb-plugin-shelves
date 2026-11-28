@@ -2,13 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { PluginSidebarThread } from "@get-bb/plugin-sdk/app";
 import { childStatusKind, childSubtree, threadsWithAskingDescendants } from "./child-status";
 import { sidebarThread as thread } from "./test-fixtures";
-import { isThreadWorkingForDisplay } from "./working-tree";
 
-const working = (candidate: PluginSidebarThread) => isThreadWorkingForDisplay(candidate, null);
-const kind = (candidate: PluginSidebarThread) => childStatusKind(candidate, working);
+const kind = (candidate: PluginSidebarThread) => childStatusKind(candidate);
 
 describe("childStatusKind", () => {
-  it("ranks failure over a raised hand over done over working", () => {
+  it("ranks failure over a raised hand over done, and has no word for live work", () => {
     expect(kind(thread({ indicator: "unread-error", hasPendingInteraction: true }))).toBe("failed");
     expect(kind(thread({ queuedWork: "failed", hasPendingInteraction: true }))).toBe("failed");
     expect(kind(thread({ hasPendingInteraction: true }))).toBe("needs-you");
@@ -21,7 +19,7 @@ describe("childStatusKind", () => {
           activity: { workflows: 0, backgroundAgents: 0, backgroundCommands: 0, planMode: 1 },
         }),
       ),
-    ).toBe("working");
+    ).toBeNull();
     expect(kind(thread({ indicator: "draft" }))).toBeNull();
     expect(kind(thread())).toBeNull();
   });

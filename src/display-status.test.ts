@@ -5,7 +5,7 @@ import type {
   PluginSidebarThreadRowStatus,
 } from "@get-bb/plugin-sdk/app";
 import { resolveThreadStatus } from "./bb-sdk";
-import { childStatusKind, childSubtree, isKnownIndicator, threadAsksForInput } from "./child-status";
+import { childSubtree, isKnownIndicator, threadAsksForInput } from "./child-status";
 import { threadRowStatus, threadShortStatus, threadWithDraft } from "./StatusSlot";
 import { idleSidebarThreadFields } from "./test-fixtures";
 import { isThreadWorkingForDisplay, isWorkingTree } from "./working-tree";
@@ -255,7 +255,6 @@ function differences() {
           OLD.isWorkingTree(idleParent, [thread], new Map()),
           isWorkingTree(idleParent, [thread], new Map(), working),
         );
-        compare("child status kind", OLD.childStatusKind(thread), childStatusKind(thread, working));
       }
     }
     // What the row's status slot shows (as StatusOrTime draws it), with and
@@ -304,7 +303,6 @@ describe("display status against the rules before bb's resolver", () => {
     // "working-draft" over an unread result on a thread with a background
     // agent or command. A failed send there still reads "Send failed".
     expect(differences()).toEqual({
-      'emitted | child status kind (child) | D2: another plugin\'s running status counts as working | null -> "working"': 16,
       "emitted | display working (child) | D2: another plugin's running status counts as working | false -> true": 8,
       "emitted | display working (child) | D2: runtimeStatus pending no longer counts as working | true -> false": 16,
       "emitted | display working (child) | D2: runtimeStatus waiting-for-host no longer counts as working | true -> false": 16,
@@ -326,7 +324,6 @@ describe("display status against the rules before bb's resolver", () => {
       'emitted | row (top-level, listed runtime) | owner: bb shows another plugin\'s status over a working draft | "Drafting [working-draft glyph]" -> "plugin status: Plugin status"': 96,
       'emitted | row (top-level, listed runtime) | owner: bb shows another plugin\'s status over a working draft | "Drafting [working-draft glyph]" -> "plugin status: Waiting for CI"': 96,
       'emitted | row (top-level, listed unread-success) | owner: bb\'s working-draft over an unread result | "Unread" -> "Drafting [working-draft glyph]"': 6,
-      'never emitted | child status kind (child) | D2: another plugin\'s running status counts as working | null -> "working"': 80,
       "never emitted | display working (child) | D2: another plugin's running status counts as working | false -> true": 24,
       "never emitted | display working (child) | D2: runtimeStatus pending no longer counts as working | true -> false": 48,
       "never emitted | display working (child) | D2: runtimeStatus waiting-for-host no longer counts as working | true -> false": 48,
