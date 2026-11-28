@@ -24,8 +24,10 @@ Search, thread and project creation, notifications, and retries stay BB's own. *
 
 Requires **BB 0.49.0 or newer**.
 
+Install **Shelves** from the plugin marketplace in BB's settings, then make it the sidebar with the second command below. Or do both from the command line:
+
 ```sh
-bb plugin install git:github.com/Jonathanm10/bb-plugin-shelves@main
+bb plugin install git:https://github.com/Jonathanm10/bb-plugin-shelves.git@^0.1.0
 bb settings ui set sidebar.threadListProvider shelves/inbox
 ```
 
@@ -41,7 +43,7 @@ Shelves keeps its own data under its own ID. To start it on your settled and sno
 bb plugin disable bb-thread-inbox
 mkdir -p ~/.bb/plugins/shelves
 sqlite3 ~/.bb/plugins/bb-thread-inbox/data.db ".backup '$HOME/.bb/plugins/shelves/data.db'"
-bb plugin install git:github.com/Jonathanm10/bb-plugin-shelves@main
+bb plugin install git:https://github.com/Jonathanm10/bb-plugin-shelves.git@^0.1.0
 bb settings ui set sidebar.threadListProvider shelves/inbox
 ```
 
@@ -68,9 +70,16 @@ npm run check
 
 Use Node 22; `mise.toml` pins it. If another Node comes first on your `PATH`, run `PATH="$(mise where node)/bin:$PATH" npm run check`. The [browser guide](e2e/README.md) covers the isolated scratch BB that the browser tests and the demo GIF run on. [AGENTS.md](AGENTS.md) holds the working rules, and [CHANGELOG.md](CHANGELOG.md) the changes.
 
+## More BB plugins by Jonathan M.
+
+- [Machine Balance](https://github.com/Jonathanm10/bb-plugin-machine-balance): starts each new thread on the connected machine with the most free CPU and memory.
+- [Hunch](https://github.com/Jonathanm10/bb-plugin-hunch): predicts your next prompt from a fork of the thread's own session.
+- [Project Picker](https://github.com/Jonathanm10/bb-plugin-project-picker): Cmd+N opens a searchable project list and starts a new thread in the one you pick.
+- [Thread On Branch](https://github.com/Jonathanm10/bb-plugin-thread-on-branch): adds "New thread on `<branch>`" to every thread menu.
+
 ## Credits
 
-Shelves is a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thread-inbox) by [Y. Siva Sai Krishna](https://github.com/ysskrishna), who built the sidebar this plugin started from. Thread Inbox is based on [BB Sidebar](https://github.com/yusuf8834/bb-sidebar) by Yusuf Akbulut, which adapts code from [bb-plugin-t3sidebar](https://github.com/SawyerHood/bb-plugin-t3sidebar), with inspiration from [Sidebar Pro](https://github.com/kr3t3n/bb-plugin-sidebar-pro) and [T3 Code](https://github.com/pingdotgg/t3code).
+Shelves is a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thread-inbox) by [Y. Siva Sai Krishna](https://github.com/ysskrishna), who built the sidebar this plugin started from. Thread Inbox is based on [BB Sidebar](https://github.com/yusuf8834/bb-sidebar) by Yusuf Akbulut, which adapts code from [bb-plugin-t3sidebar](https://github.com/SawyerHood/bb-plugin-t3sidebar), with inspiration from [Sidebar Pro](https://github.com/kr3t3n/bb-plugin-sidebar-pro) and [T3 Code](https://github.com/pingdotgg/t3code). The working glyph's pulse keyframes come from T3 Code.
 
 ## License
 

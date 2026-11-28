@@ -4,6 +4,10 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 
 ## [Unreleased]
 
+## [0.1.0]
+
+First release under the Shelves name.
+
 ### Fixed
 
 - The Snooze button shows the pointer cursor on hover, like Settle.
