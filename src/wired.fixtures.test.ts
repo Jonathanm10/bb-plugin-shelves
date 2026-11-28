@@ -299,11 +299,11 @@ it.each(snapshots)(
     ]) {
       expect(within(screen.getByRole("region", { name })).getByText(`Golden ${id}`)).toBeDefined();
     }
-    expect(screen.getByText("Golden expanded-child")).toBeDefined();
-    // Both stored expansions now show: the Active override's, and the Settled
-    // parent's, which releases before shelf children kept but never drew.
-    expect(screen.getAllByRole("list", { name: "Child threads" })).toHaveLength(2);
-    expect(within(screen.getByRole("region", { name: "Settled" })).getByText("Golden child")).toBeDefined();
+    // The stored child expansions are retired: children have no rows, and
+    // their parents' rows stand for them.
+    expect(screen.queryByText("Golden expanded-child")).toBeNull();
+    expect(screen.queryByText("Golden child")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Child threads" })).toBeNull();
     const active = screen.getByRole("region", { name: "Active" });
     expect(
       within(active)

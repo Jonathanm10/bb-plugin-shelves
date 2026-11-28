@@ -2,7 +2,6 @@
 import { afterEach, expect, it } from "vitest";
 import {
   activeSortCodec,
-  childExpansionCodec,
   projectCollapseCodec,
   projectScopeCodec,
   shelfExpansionCodec,
@@ -21,20 +20,12 @@ it("validates saved project selections and removes duplicate IDs", () => {
 });
 
 it("retains permissive set filtering and the existing array formats", () => {
-  for (const codec of [childExpansionCodec, projectCollapseCodec]) {
-    const decoded = decodeStoredValue('["a", 1, "b", "a"]', codec)!;
-    expect([...decoded]).toEqual(["a", "b"]);
-    expect(codec.encode(decoded)).toBe('["a","b"]');
-    for (const input of [null, "", "null", "{}", "invalid"]) expect(decodeStoredValue(input, codec)).toBeNull();
+  const decoded = decodeStoredValue('["a", 1, "b", "a"]', projectCollapseCodec)!;
+  expect([...decoded]).toEqual(["a", "b"]);
+  expect(projectCollapseCodec.encode(decoded)).toBe('["a","b"]');
+  for (const input of [null, "", "null", "{}", "invalid"]) {
+    expect(decodeStoredValue(input, projectCollapseCodec)).toBeNull();
   }
-});
-
-it("caps child expansion before deduplication on read and only on storage prune", () => {
-  const ids = ["old", ...Array.from({ length: 100 }, () => "new")];
-  expect([...childExpansionCodec.decode(JSON.stringify(ids))!]).toEqual(["new"]);
-  const live = new Set(Array.from({ length: 102 }, (_, i) => String(i)));
-  expect(childExpansionCodec.prune!(live)).toEqual(new Set([...live].slice(-100)));
-  expect(live.size).toBe(102);
 });
 
 it("fills older shelf shapes and drops unknown keys without stricter primitive rejection", () => {

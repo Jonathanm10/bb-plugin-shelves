@@ -53,10 +53,6 @@ describe("a child waiting on the user", () => {
     expect(within(working).queryByText("Asking tree")).toBeNull();
     const active = screen.getByRole("region", { name: "Active" });
     expect(within(active).getByText("Asking tree")).toBeDefined();
-
-    // The middle row's capsule rolls up the question it holds.
-    const capsule = within(active).getByRole("button", { name: /^Show 1 grandchild thread for Worker, 1 need you$/ });
-    expect(capsule.getAttribute("data-child-status")).toBe("needs-you");
   });
 
   it("keeps an idle parent in Active instead of Inactive", async () => {

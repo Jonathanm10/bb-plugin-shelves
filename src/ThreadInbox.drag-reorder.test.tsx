@@ -2,96 +2,13 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderSlot } from "./test-slot";
-import {
-  inbox,
-  defaultSidebarSettings,
-  thread,
-  listProps,
-  deferred,
-  loadInboxApp,
-  rowLinks,
-  pinnedOrderResponse,
-  pinnedReorders,
-  startDrag,
-} from "./test-inbox";
+import { inbox, thread, listProps, loadInboxApp, pinnedOrderResponse, pinnedReorders, startDrag } from "./test-inbox";
 
 vi.mock("sonner", async () => (await import("./test-inbox")).sonnerMock());
 
 await loadInboxApp();
 
 describe("ThreadInbox", () => {
-  it("retains attention root across reorder", async () => {
-    window.localStorage.setItem("shelves:shelf-expansion:v1", JSON.stringify({ pinned: true }));
-    const pending = deferred<ReturnType<typeof pinnedOrderResponse>>();
-    let reorderInput: unknown = null;
-    const rendered = renderSlot(
-      inbox,
-      { ...listProps, activeThreadId: null },
-      {
-        sidebarThreads: {
-          status: "ready",
-          threads: [
-            thread({ id: "attention-root", title: "Attention root", isPinned: true }),
-            thread({ id: "idle-root", title: "Idle root", isPinned: true }),
-            thread({
-              id: "attention-child",
-              title: "Attention child",
-              parentThreadId: "attention-root",
-              indicator: "waiting-for-input",
-            }),
-          ],
-          projects: [{ id: "proj_1", name: "bb", isPersonal: false, href: "", settingsHref: "" }],
-        },
-        rpc: {
-          getSidebarSettings: () => defaultSidebarSettings,
-          listLifecycle: () => ({ rows: [] }),
-        },
-        sdk: {
-          threads: {
-            reorderPinned: (input) => {
-              reorderInput = input;
-              return pending.promise;
-            },
-          },
-        },
-      },
-    );
-    await waitFor(() => {
-      expect(rendered.rpcCalls.some((call) => call.method === "getSidebarSettings")).toBe(true);
-      expect(rendered.rpcCalls.some((call) => call.method === "listLifecycle")).toBe(true);
-    });
-    const pinned = screen.getByRole("region", { name: "Pinned" });
-    expect(rowLinks(pinned).map((row) => row.getAttribute("aria-label"))).toEqual(["Attention root", "Idle root"]);
-    expect(within(pinned).getByRole("button", { name: /^1 child thread/, expanded: false })).toBeDefined();
-    const card = within(pinned).getByRole("link", { name: "Attention root" });
-    const target = within(pinned).getByRole("link", { name: "Idle root" }).closest("li")!;
-    const drag = startDrag(card, target);
-    expect(card.closest("ul")!.hasAttribute("data-drag-preview")).toBe(true);
-    expect(rowLinks(pinned).map((row) => row.getAttribute("aria-label"))).toEqual(["Idle root", "Attention root"]);
-    expect(within(pinned).getByRole("link", { name: "Open child thread: Attention child, Needs you" })).toBeDefined();
-    drag.drop();
-    await waitFor(() =>
-      expect(reorderInput).toEqual({
-        threadId: "attention-root",
-        previousThreadId: "idle-root",
-        nextThreadId: null,
-      }),
-    );
-    fireEvent.click(within(pinned).getByRole("button", { name: /^Pinned/, expanded: true }));
-    expect(rowLinks(pinned).map((row) => row.getAttribute("aria-label"))).toEqual(["Attention root"]);
-    expect(within(pinned).queryByRole("link", { name: "Idle root" })).toBeNull();
-    expect(within(pinned).getByRole("link", { name: "Open child thread: Attention child, Needs you" })).toBeDefined();
-    await act(async () => {
-      pending.resolve(pinnedOrderResponse(["idle-root", "attention-root"]));
-      await pending.promise;
-    });
-    expect(rowLinks(pinned).map((row) => row.getAttribute("aria-label"))).toEqual(["Attention root"]);
-    expect(within(pinned).getByRole("link", { name: "Open child thread: Attention child, Needs you" })).toBeDefined();
-    fireEvent.click(within(pinned).getByRole("button", { name: /^Pinned/, expanded: false }));
-    expect(rowLinks(pinned).map((row) => row.getAttribute("aria-label"))).toEqual(["Idle root", "Attention root"]);
-    expect(within(pinned).getByRole("link", { name: "Open child thread: Attention child, Needs you" })).toBeDefined();
-  });
-
   it.each(
     [true, false].flatMap((pinned) =>
       ["down", "up"].flatMap((direction) =>

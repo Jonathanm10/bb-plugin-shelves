@@ -2,12 +2,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { safeSetItem } from "./safe-storage";
 
-// Least critical first: a lost working-since stamp only restarts a duration
-// label, so it goes before the lifecycle cache.
+// Least critical first: a retired key nobody reads goes before anything, and a
+// lost working-since stamp only restarts a duration label, so it goes before
+// the lifecycle cache.
+const retired = "shelves:child-expansion:v1";
 const working = "shelves:working-since:v1";
 const order = "shelves:inbox-order-cache:v1";
 const lifecycle = "shelves:lifecycle-cache:v1";
-const children = "shelves:child-expansion:v1";
+const collapse = "shelves:project-collapse:v1";
 const shelves = "shelves:shelf-expansion:v1";
 const sort = "shelves:active-sort:v1";
 const settings = "shelves:settings-cache:v1";
@@ -31,38 +33,49 @@ afterEach(() => {
 });
 
 describe("safe storage quota recovery", () => {
+  it("evicts the retired child expansion before any cache still in use", () => {
+    localStorage.setItem(retired, "x".repeat(30));
+    localStorage.setItem(lifecycle, "x".repeat(20));
+    const remove = limitStorage(60);
+
+    expect(safeSetItem(settings, "x".repeat(20))).toBe(true);
+    expect(remove.mock.calls).toEqual([[retired]]);
+    expect(localStorage.getItem(retired)).toBeNull();
+    expect(localStorage.getItem(lifecycle)).toBe("x".repeat(20));
+  });
+
   it("preserves preferences when evicting the lifecycle cache is enough", () => {
     localStorage.setItem(lifecycle, "x".repeat(90));
     localStorage.setItem(sort, "project");
     localStorage.setItem(shelves, "{}");
     const remove = limitStorage(110);
 
-    expect(safeSetItem(children, "x".repeat(20))).toBe(true);
-    expect(remove.mock.calls).toEqual([[working], [order], [lifecycle]]);
+    expect(safeSetItem(collapse, "x".repeat(20))).toBe(true);
+    expect(remove.mock.calls).toEqual([[retired], [working], [order], [lifecycle]]);
     expect(localStorage.getItem(sort)).toBe("project");
     expect(localStorage.getItem(shelves)).toBe("{}");
   });
 
   it("evicts another cache only if the first eviction is insufficient", () => {
     localStorage.setItem(lifecycle, "x".repeat(20));
-    localStorage.setItem(children, "x".repeat(20));
+    localStorage.setItem(collapse, "x".repeat(20));
     localStorage.setItem(sort, "project");
     localStorage.setItem(shelves, "{}");
     const remove = limitStorage(50);
 
     expect(safeSetItem(settings, "x".repeat(30))).toBe(true);
-    expect(remove.mock.calls).toEqual([[working], [order], [lifecycle], [children]]);
+    expect(remove.mock.calls).toEqual([[retired], [working], [order], [lifecycle], [collapse]]);
     expect(localStorage.getItem(sort)).toBe("project");
     expect(localStorage.getItem(shelves)).toBe("{}");
   });
 
   it("clears an unsavable target without touching bb core storage", () => {
     localStorage.setItem("bb.core.preference", "x".repeat(40));
-    localStorage.setItem(children, "old");
+    localStorage.setItem(collapse, "old");
     limitStorage(50);
 
-    expect(safeSetItem(children, "x".repeat(100))).toBe(false);
-    expect(localStorage.getItem(children)).toBeNull();
+    expect(safeSetItem(collapse, "x".repeat(100))).toBe(false);
+    expect(localStorage.getItem(collapse)).toBeNull();
     expect(localStorage.getItem("bb.core.preference")).toBe("x".repeat(40));
   });
 
@@ -71,7 +84,7 @@ describe("safe storage quota recovery", () => {
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw new DOMException("Storage blocked", "SecurityError");
     });
-    expect(safeSetItem(children, "[]")).toBe(false);
+    expect(safeSetItem(collapse, "[]")).toBe(false);
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -86,8 +99,8 @@ describe("safe storage quota recovery", () => {
         throw new DOMException("Blocked", "SecurityError");
       });
 
-    expect(safeSetItem(children, "[]")).toBe(false);
-    expect(remove.mock.calls).toEqual([[working]]);
+    expect(safeSetItem(collapse, "[]")).toBe(false);
+    expect(remove.mock.calls).toEqual([[retired]]);
     expect(localStorage.getItem(sort)).toBe("project");
   });
 });

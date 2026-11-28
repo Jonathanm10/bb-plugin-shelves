@@ -241,15 +241,6 @@ export function shortStatusLabel(status: ShortStatus, startedAt: number | undefi
   return status.showsDuration ? statusWithDuration(status.label, startedAt, now) : status.label;
 }
 
-export function threadStatusLabel(
-  thread: PluginSidebarThread,
-  startedAt: number | undefined,
-  now: number,
-): string | null {
-  const status = threadShortStatus(thread);
-  return status === null ? null : shortStatusLabel(status, startedAt, now);
-}
-
 /**
  * A monitor is still a runtime, so the indicator keeps the usual spinner and
  * working duration. BB's accessible label carries the more precise state.

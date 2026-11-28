@@ -6,8 +6,9 @@ export const STORAGE_KEYS = {
   inboxOrder: { key: "shelves:inbox-order-cache:v1", evictionPriority: 20 },
   // Last RPC lifecycle rows.
   lifecycle: { key: "shelves:lifecycle-cache:v1", evictionPriority: 30 },
-  // Expanded child parent IDs.
-  childExpansion: { key: "shelves:child-expansion:v1", evictionPriority: 40 },
+  // Retired: expanded child parent IDs, from when parent rows listed their
+  // children. Nothing reads it; it stays listed so quota eviction removes it first.
+  childExpansion: { key: "shelves:child-expansion:v1", evictionPriority: 0 },
   // Collapsed project IDs.
   projectCollapse: { key: "shelves:project-collapse:v1", evictionPriority: 50 },
   // Selected projects in this window's session storage; empty means all.

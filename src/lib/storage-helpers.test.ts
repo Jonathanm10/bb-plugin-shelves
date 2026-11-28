@@ -117,7 +117,7 @@ describe("persisted preference", () => {
     const remove = quotaStorage();
     const hook = renderHook(() => usePersistedPreference(key, codec));
     expect(hook.result.current[0]).toBe(7);
-    expect(remove.mock.calls).toEqual([[STORAGE_KEYS.workingSince.key]]);
+    expect(remove.mock.calls).toEqual([[STORAGE_KEYS.childExpansion.key], [STORAGE_KEYS.workingSince.key]]);
     expect(localStorage.getItem(key)).toBe("7");
   });
 
@@ -265,6 +265,6 @@ describe("cached RPC state", () => {
     cache.write(client, 9);
     expect(cache.read(client)).toBe(9);
     expect(localStorage.getItem(key)).toBe("9");
-    expect(remove.mock.calls).toEqual([[STORAGE_KEYS.workingSince.key]]);
+    expect(remove.mock.calls).toEqual([[STORAGE_KEYS.childExpansion.key], [STORAGE_KEYS.workingSince.key]]);
   });
 });

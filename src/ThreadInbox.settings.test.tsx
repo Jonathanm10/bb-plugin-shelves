@@ -2,7 +2,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderSlot } from "./test-slot";
-import { inbox, sidebarSettings, defaultSidebarSettings, thread, listProps, loadInboxApp } from "./test-inbox";
+import {
+  inbox,
+  sidebarSettings,
+  defaultSidebarSettings,
+  thread,
+  listProps,
+  loadInboxApp,
+  deferred,
+} from "./test-inbox";
 
 vi.mock("sonner", async () => (await import("./test-inbox")).sonnerMock());
 
@@ -325,6 +333,33 @@ describe("sidebar settings", () => {
     expect(screen.queryByLabelText("Hours before inactive")).toBeNull();
     expect((screen.getByLabelText("Child threads sort field") as HTMLSelectElement).value).toBe("created");
     expect((screen.getByLabelText("Child thread icon") as HTMLSelectElement).value).toBe("disc");
+  });
+
+  it("rereads settings changed while a load is in flight instead of keeping its older answer", async () => {
+    const stale = deferred<typeof defaultSidebarSettings>();
+    let loads = 0;
+    const rendered = renderSlot(inbox, listProps, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [thread({ id: "parent", title: "Parent" })],
+        projects: [{ id: "proj_1", name: "bb", isPersonal: false, href: "", settingsHref: "" }],
+      },
+      rpc: {
+        getSidebarSettings: () => {
+          loads += 1;
+          return loads === 1 ? stale.promise : { ...defaultSidebarSettings, dockShelves: true };
+        },
+        listLifecycle: () => ({ rows: [] }),
+      },
+    });
+
+    // bb keeps one read in flight per query: the change waits for it, then rereads.
+    const invalidated = rendered.experimental_invalidateRpc(["sidebar-settings"]);
+    stale.resolve(defaultSidebarSettings);
+    await invalidated;
+    await waitFor(() => expect(loads).toBe(2));
+    await waitFor(() => expect(document.querySelector("[data-shelf-dock]")).not.toBeNull());
+    expect(JSON.parse(window.localStorage.getItem("shelves:settings-cache:v1") ?? "{}").dockShelves).toBe(true);
   });
 
   it("preserves unsaved settings when a realtime refresh arrives", async () => {

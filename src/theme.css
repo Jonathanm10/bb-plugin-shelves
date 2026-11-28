@@ -26,7 +26,6 @@
   --shelves-red-600: var(--color-red-600, oklch(57.7% 0.245 27.325));
   --shelves-red-700: var(--color-red-700, oklch(50.5% 0.213 27.518));
   --shelves-red-950: var(--color-red-950, oklch(25.8% 0.092 26.042));
-  --shelves-amber-50: var(--color-amber-50, oklch(98.7% 0.022 95.277));
   --shelves-amber-100: var(--color-amber-100, oklch(96.2% 0.059 95.617));
   --shelves-amber-300: var(--color-amber-300, oklch(87.9% 0.169 91.605));
   --shelves-amber-700: var(--color-amber-700, oklch(55.5% 0.163 48.998));
@@ -83,24 +82,6 @@
 
   --shelves-woke: var(--shelves-amber-700);
 
-  --shelves-badge-failed-fg: var(--shelves-red-700);
-  --shelves-badge-failed-bg: var(--shelves-red-100);
-  --shelves-badge-needs-you-fg: var(--shelves-amber-700);
-  --shelves-badge-needs-you-bg: var(--shelves-amber-100);
-  --shelves-badge-done-fg: var(--shelves-emerald-700);
-  --shelves-badge-done-bg: var(--shelves-emerald-100);
-  --shelves-badge-working-fg: var(--shelves-sky-700);
-  --shelves-badge-working-bg: var(--shelves-sky-100);
-
-  /*
-   * A needs-you child row. In light the cream band is a full step brighter
-   * than the sidebar, so it needs no help; the accent below is the dark
-   * theme's substitute for a brightness step amber-950 cannot deliver.
-   */
-  --shelves-needs-you-tint: var(--shelves-amber-50);
-  --shelves-needs-you-tint-hover: var(--shelves-amber-50);
-  --shelves-needs-you-accent: transparent;
-
   --shelves-pr-merged: var(--shelves-violet-600);
   --shelves-pr-alert: var(--shelves-red-600);
   --shelves-pr-open: var(--shelves-emerald-600);
@@ -142,24 +123,6 @@
   --shelves-tone-command: color-mix(in oklch, var(--foreground) 45%, white);
 
   --shelves-woke: var(--shelves-amber-300);
-
-  --shelves-badge-failed-fg: var(--shelves-red-300);
-  --shelves-badge-failed-bg: color-mix(in oklab, var(--shelves-red-950) 60%, transparent);
-  --shelves-badge-needs-you-fg: var(--shelves-amber-300);
-  --shelves-badge-needs-you-bg: color-mix(in oklab, var(--shelves-amber-950) 60%, transparent);
-  --shelves-badge-done-fg: var(--shelves-emerald-300);
-  --shelves-badge-done-bg: color-mix(in oklab, var(--shelves-emerald-950) 60%, transparent);
-  --shelves-badge-working-fg: var(--shelves-sky-300);
-  --shelves-badge-working-bg: color-mix(in oklab, var(--shelves-sky-950) 60%, transparent);
-
-  /*
-   * amber-950 at 30% was a 1.03:1 luminance step off the sidebar — the row
-   * read by hue alone. 60% matches the child badge's tint and a 2px inset
-   * rule down the leading edge carries where the fill cannot.
-   */
-  --shelves-needs-you-tint: color-mix(in oklab, var(--shelves-amber-950) 60%, transparent);
-  --shelves-needs-you-tint-hover: color-mix(in oklab, var(--shelves-amber-950) 80%, transparent);
-  --shelves-needs-you-accent: color-mix(in oklab, var(--shelves-amber-300) 55%, transparent);
 
   --shelves-pr-merged: color-mix(in oklab, var(--shelves-violet-300) 90%, transparent);
   --shelves-pr-alert: color-mix(in oklab, var(--shelves-red-300) 90%, transparent);

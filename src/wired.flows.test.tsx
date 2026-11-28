@@ -80,9 +80,6 @@ it("settles a tree and Undo restores the parent's park and child's snooze", asyn
   await waitFor(() => expect([lifecycle(wired), lifecycle(wired, "child")]).toEqual(before));
   await wired.flush();
   expect(within(await shelf("Parked")).getByText("Work a")).toBeDefined();
-  await wired.call("resume", { threadId: "a" });
-  fireEvent.click(await screen.findByRole("button", { name: "1 child thread" }));
-  expect(screen.getByText("Work child")).toBeDefined();
 });
 
 it("pins from the menu and persists a keyboard manual reorder through server and cache remounts", async () => {

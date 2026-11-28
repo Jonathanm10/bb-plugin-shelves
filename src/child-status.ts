@@ -1,24 +1,12 @@
 import type { PluginSidebarThread, PluginSidebarThreadIndicator } from "@get-bb/plugin-sdk/app";
 
 /**
- * What a parent card says about its subtree when the list is collapsed.
+ * What a thread has to report, as a collapsed group's alert dots count it.
  *
  * One kind per thread, most urgent first: a failure beats a raised hand,
- * which beats finished work you have not read, which beats live work. The
- * same order picks the glyph the badge draws when children disagree.
+ * which beats finished work you have not read, which beats live work.
  */
 export type ChildStatusKind = "failed" | "needs-you" | "done" | "working";
-
-const CHILD_STATUS_KINDS: readonly ChildStatusKind[] = ["failed", "needs-you", "done", "working"];
-
-interface ChildStatusSummary {
-  failed: number;
-  needsYou: number;
-  done: number;
-  working: number;
-  /** The most urgent kind present, or null when every child is idle and read. */
-  dominant: ChildStatusKind | null;
-}
 
 /**
  * Every indicator this sidebar draws itself. bb adds kinds faster than the
@@ -71,66 +59,6 @@ export function childStatusKind(thread: PluginSidebarThread, isWorking: ThreadWo
   if (thread.indicator === "unread-success") return "done";
   if (isWorking(thread)) return "working";
   return null;
-}
-
-export function childStatusSummary(
-  threads: readonly PluginSidebarThread[],
-  isWorking: ThreadWorking,
-): ChildStatusSummary {
-  const summary: ChildStatusSummary = {
-    failed: 0,
-    needsYou: 0,
-    done: 0,
-    working: 0,
-    dominant: null,
-  };
-  for (const thread of threads) {
-    if (thread.isArchived) continue;
-    switch (childStatusKind(thread, isWorking)) {
-      case "failed":
-        summary.failed += 1;
-        break;
-      case "needs-you":
-        summary.needsYou += 1;
-        break;
-      case "done":
-        summary.done += 1;
-        break;
-      case "working":
-        summary.working += 1;
-        break;
-      default:
-        break;
-    }
-  }
-  summary.dominant = CHILD_STATUS_KINDS.find((kind) => childStatusCount(summary, kind) > 0) ?? null;
-  return summary;
-}
-
-function childStatusCount(summary: ChildStatusSummary, kind: ChildStatusKind): number {
-  switch (kind) {
-    case "failed":
-      return summary.failed;
-    case "needs-you":
-      return summary.needsYou;
-    case "done":
-      return summary.done;
-    case "working":
-      return summary.working;
-  }
-}
-
-/**
- * The counts as tooltip text, e.g. ", 1 failed, 2 need you". Empty when
- * nothing in the subtree needs a word.
- */
-export function childStatusPhrase(summary: ChildStatusSummary): string {
-  const parts: string[] = [];
-  if (summary.failed > 0) parts.push(`${summary.failed} failed`);
-  if (summary.needsYou > 0) parts.push(`${summary.needsYou} need you`);
-  if (summary.done > 0) parts.push(`${summary.done} done`);
-  if (summary.working > 0) parts.push(`${summary.working} working`);
-  return parts.length > 0 ? `, ${parts.join(", ")}` : "";
 }
 
 /** The indicator whose glyph and tone stand for a kind. */

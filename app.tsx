@@ -21,9 +21,8 @@ export default definePluginApp((app) => {
     component: ThreadInbox,
   });
 
-  // An open child thread names its parent here. The list draws a child inside
-  // its parent's row, not as a row of its own, so this chip is the way back
-  // up from the child's own page.
+  // An open child thread names its parent here. The list gives a child no row
+  // of its own, so this chip is the way back up from the child's own page.
   registerThreadHeaderAction(app.slots, {
     id: "parent",
     title: "Parent thread",

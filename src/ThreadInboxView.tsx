@@ -40,7 +40,6 @@ interface ThreadInboxViewProps {
   reorderAnnouncement: string;
   attachScrollFadeRef: (node: HTMLDivElement | null) => void;
   status: ReturnType<typeof useSidebarThreads>["status"];
-  expandedChildParentIds: ReadonlySet<string>;
   dockShelvesEnabled: boolean;
   attachShelvesMotionRef: (node: HTMLDivElement | null) => void;
   attachDockMotionRef: (node: HTMLDivElement | null) => void;
@@ -74,7 +73,6 @@ export function ThreadInboxView({
   reorderAnnouncement,
   attachScrollFadeRef,
   status,
-  expandedChildParentIds,
   dockShelvesEnabled,
   attachShelvesMotionRef,
   attachDockMotionRef,
@@ -214,7 +212,6 @@ export function ThreadInboxView({
                     }))
                   }
                   shelf="snoozed"
-                  expandedChildParentIds={expandedChildParentIds}
                   visibleThreads={snoozed.visibleThreads}
                 />
                 <CompactShelf
@@ -228,7 +225,6 @@ export function ThreadInboxView({
                     }))
                   }
                   shelf="parked"
-                  expandedChildParentIds={expandedChildParentIds}
                   visibleThreads={parked.visibleThreads}
                 />
                 <CompactShelf
@@ -242,7 +238,6 @@ export function ThreadInboxView({
                     }))
                   }
                   shelf="settled"
-                  expandedChildParentIds={expandedChildParentIds}
                   visibleThreads={settled.visibleThreads}
                   settledLimit={settledLimit}
                   onLoadMore={() => setSettledLimit((limit) => limit + SETTLED_PAGE_SIZE)}
