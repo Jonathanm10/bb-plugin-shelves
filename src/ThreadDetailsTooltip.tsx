@@ -8,7 +8,7 @@ import { Icon, type IconName } from "./components/Icon";
 import { ProviderGlyph } from "./ProviderGlyph";
 import { machineIconName } from "./ThreadMetadata";
 import { StatusGlyph } from "./StatusGlyph";
-import { useThreadRowStatus, useThreadWithDraft } from "./StatusSlot";
+import { useStatusThread, useThreadRowStatus, useThreadWithDraft } from "./StatusSlot";
 import { StillThreadStatusGlyph } from "./StillThreadStatusGlyph";
 import { ProjectFavicon } from "./ProjectFavicon";
 import { projectIconUrl } from "./project-icons";
@@ -77,8 +77,9 @@ export function ThreadDetailsTooltip({
   }, [call, thread.id, visible]);
 
   const { sort: childSort } = useChildThreadDisplay();
-  const status = useCardStatus(thread);
-  const rowStatus = useThreadRowStatus(thread);
+  const statusThread = useStatusThread(thread);
+  const status = useCardStatus(statusThread);
+  const rowStatus = useThreadRowStatus(statusThread);
   const project = projects.find((entry) => entry.id === thread.projectId);
   const isWorktree = thread.environment?.isWorktree === true;
   const subthreads = visible
@@ -204,7 +205,7 @@ function SubthreadRow({ thread, onOpen }: { thread: PluginSidebarThread; onOpen:
   const { splitProps } = useSidebarThreadSplit(thread.id);
   const { providers } = useProviders();
   const provider = providers.find((entry) => entry.id === thread.providerId);
-  const status = useCardStatus(thread);
+  const status = useCardStatus(useStatusThread(thread));
   return (
     <a
       href={thread.href}

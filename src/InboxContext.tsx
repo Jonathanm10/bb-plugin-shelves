@@ -30,6 +30,8 @@ interface InboxContextInputs {
   snoozePresets: readonly ConfiguredSnoozePreset[];
   lifecycle: LifecycleApi;
   childrenByParentId: ReadonlyMap<string, readonly PluginSidebarThread[]>;
+  /** Threads with a descendant waiting on the user (threadsWithAskingDescendants). */
+  askingParentIds: ReadonlySet<string>;
   /** The row standing for the open thread: itself, or its nearest listed ancestor. */
   activeListThreadId: string | null;
   now: number;
@@ -53,6 +55,7 @@ export function useInboxContextValues({
   snoozePresets,
   lifecycle,
   childrenByParentId,
+  askingParentIds,
   activeListThreadId,
   now,
   onNavigate,
@@ -74,8 +77,18 @@ export function useInboxContextValues({
       snoozePresets,
       lifecycle,
       childrenByParentId,
+      askingParentIds,
     }),
-    [providerById, projectNameById, projects, sidebarSettings, snoozePresets, lifecycle, childrenByParentId],
+    [
+      providerById,
+      projectNameById,
+      projects,
+      sidebarSettings,
+      snoozePresets,
+      lifecycle,
+      childrenByParentId,
+      askingParentIds,
+    ],
   );
   const actions = useMemo(
     () => ({

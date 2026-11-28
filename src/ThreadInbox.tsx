@@ -23,6 +23,7 @@ import type { ThreadReorderControls } from "./ThreadCard";
 import { InboxProvider, useInboxContextValues } from "./InboxContext";
 import { createInboxThreadRenderer } from "./InboxThreadRenderer";
 import { childThreadsByParent, useChildThreadDisplayValue } from "./ChildThreadDisplay";
+import { threadsWithAskingDescendants } from "./child-status";
 import { useLifecycle } from "./useLifecycle";
 import { useLifecycleRows, type LifecycleRows } from "./useLifecycleRows";
 import type { createDragPreview } from "./drag-preview";
@@ -98,6 +99,9 @@ function ThreadInboxContent({
     () => childThreadsByParent(threads, childDisplay.sort),
     [threads, childDisplay.sort],
   );
+  // A child's question has no row of its own: the tree's listed row answers
+  // for it, on its shelf and in its status.
+  const askingParentIds = useMemo(() => threadsWithAskingDescendants(threads), [threads]);
 
   const {
     activeListThreadId,
@@ -111,6 +115,7 @@ function ThreadInboxContent({
     settled,
   } = useInboxShelfThreads({
     activeThreadId,
+    askingParentIds,
     childrenByParentId,
     lifecycle,
     renamingShelfLocks,
@@ -337,6 +342,7 @@ function ThreadInboxContent({
     snoozePresets,
     lifecycle,
     childrenByParentId,
+    askingParentIds,
     // An open child has no row of its own; its nearest listed ancestor stands for it.
     activeListThreadId,
     now,

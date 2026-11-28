@@ -23,7 +23,7 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 - Settle acts on the click. The 520 ms sweep that played before the request was sent is gone, so the request leaves with the click and the row moves as soon as the server answers (about 30 ms in the scratch browser, was about 540 ms).
 - Settle and Snooze take the text colour on hover, as T3 Code's row actions do, with no transition. Settle's lifting check, glow, three sparkles and green are gone, and so is Snooze's orange; with the sparkles went the last hover animation that looped.
 - Shelf headers (Pinned, Active, Working, Snoozed, Parked, Settled) are a label and a rule, without an icon.
-- Child threads get no badge and no rows under their parent, as subagents in T3 Code: the parent's row stands for them, its hover card lists them, and it is the active row while one of them is open. The "Show children that need attention" setting went with the rows it kept in view.
+- Child threads get no badge and no rows under their parent, as subagents in T3 Code: the parent's row stands for them, its hover card lists them, its status says "Needs you" while one of them waits on you, and it is the active row while one of them is open. The "Show children that need attention" setting went with the rows it kept in view.
 - The scratch e2e server renames its machine to "Scratch MacBook", so captures and visual baselines do not contain the developer's hostname.
 - The e2e seeds tolerate any provider notification that BB does not map (`provider/unhandled`), so a newer Codex CLI cannot fail them. Agent output and provider errors still fail them.
 

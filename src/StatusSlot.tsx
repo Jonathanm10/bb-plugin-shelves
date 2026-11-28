@@ -15,6 +15,7 @@ import { cn } from "./lib/utils";
 import { relativeTimeLabel } from "./relative-time";
 import { useWorkingSinceContext } from "./useWorkingSince";
 import { statusWithDuration } from "./working-since";
+import { useInboxEnvironment } from "./InboxContext";
 
 /**
  * The default trailing slot for cards and flat rows: fixed and right-aligned.
@@ -51,9 +52,10 @@ export function StatusOrTime({
   /** Quantized clock, shared by every row in one render. */
   now: number;
 }) {
-  const thread = useThreadWithDraft(listedThread);
+  const statusThread = useStatusThread(listedThread);
+  const thread = useThreadWithDraft(statusThread);
   const workingSince = useWorkingSinceContext();
-  const rowStatus = useThreadRowStatus(listedThread);
+  const rowStatus = useThreadRowStatus(statusThread);
   if (rowStatus) {
     // bb's glyph for another plugin's status, in place of the label; the age stays.
     return (
@@ -135,6 +137,21 @@ export function threadWithDraft(thread: PluginSidebarThread, hasUnsubmittedDraft
   if (!hasUnsubmittedDraft || (!isKnownIndicator(thread.indicator) && thread.queuedWork === "waiting")) return thread;
   const { indicator, label } = resolveThreadStatus({ thread, hiddenThreads: [], hasUnsubmittedDraft, rowStatus: null });
   return indicator === thread.indicator ? thread : { ...thread, indicator, indicatorLabel: label };
+}
+
+/**
+ * The thread as its status reads it. A descendant waiting on the user has no
+ * row of its own, so the listed row says "Needs you" for it exactly as for its
+ * own question, the way T3 Code rolls a subagent's pending request up to its
+ * listed ancestor. Display only, as the server does for `bb shelves list`;
+ * shelf placement reads the same set itself.
+ */
+export function useStatusThread(thread: PluginSidebarThread): PluginSidebarThread {
+  const descendantAsks = useInboxEnvironment().askingParentIds.has(thread.id);
+  return useMemo(
+    () => (descendantAsks && !thread.hasPendingInteraction ? { ...thread, hasPendingInteraction: true } : thread),
+    [thread, descendantAsks],
+  );
 }
 
 /** The thread as its row should draw it, with this client's draft folded in. */

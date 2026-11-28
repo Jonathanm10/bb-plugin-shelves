@@ -10,12 +10,14 @@ import {
   visibleInboxThreads,
 } from "./inbox";
 import { activeRepresentativeThreadId } from "./inbox-layout";
-import { threadNeedsAttention, threadsWithAskingDescendants } from "./child-status";
+import { threadNeedsAttention } from "./child-status";
 import { isWorkingTree } from "./working-tree";
 import { useWorkingForDisplay } from "./StatusSlot";
 
 interface InboxShelfThreadsOptions {
   activeThreadId: string | null;
+  /** Threads with a descendant waiting on the user. */
+  askingParentIds: ReadonlySet<string>;
   childrenByParentId: ReadonlyMap<string, readonly PluginSidebarThread[]>;
   lifecycle: LifecycleApi;
   renamingShelfLocks: ReadonlyMap<string, "active" | "working">;
@@ -26,6 +28,7 @@ interface InboxShelfThreadsOptions {
 
 export function useInboxShelfThreads({
   activeThreadId,
+  askingParentIds,
   childrenByParentId,
   lifecycle,
   renamingShelfLocks,
@@ -54,7 +57,6 @@ export function useInboxShelfThreads({
     const split = partitionPinned(active);
     // A child's question has no row of its own, so the tree answers for it
     // in Active, as it would for the parent's own question.
-    const askingParentIds = threadsWithAskingDescendants(threads);
     const activeUnpinned: typeof split.inbox = [];
     const working: typeof split.inbox = [];
     for (const thread of split.inbox) {
@@ -102,6 +104,7 @@ export function useInboxShelfThreads({
     };
   }, [
     activeThreadId,
+    askingParentIds,
     childrenByParentId,
     isWorking,
     lifecycle,
