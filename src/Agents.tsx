@@ -67,11 +67,19 @@ function countSubthreads(sdk: ReturnType<typeof useSdk>, threadId: string): Prom
   return request;
 }
 
-function useConfirmedNoSubthreads(threadId: string, check: boolean): boolean {
+/**
+ * Whether bb counted no subthreads for the thread since the list last showed
+ * one. A child showing in the list forgets an earlier zero, so the next empty
+ * list waits for a fresh count.
+ */
+export function useConfirmedNoSubthreads(threadId: string, check: boolean): boolean {
   const sdk = useSdk();
   const [answer, setAnswer] = useState<{ threadId: string; total: number } | null>(null);
   useEffect(() => {
-    if (!check) return;
+    if (!check) {
+      setAnswer(null);
+      return;
+    }
     let current = true;
     countSubthreads(sdk, threadId).then(
       (total) => current && setAnswer({ threadId, total }),

@@ -10,7 +10,15 @@ import type {
 } from "@get-bb/plugin-sdk/app";
 import { renderSlot } from "./test-slot";
 import { sidebarThread as thread } from "./test-fixtures";
-import { AGENT_TAB, AGENTS_TAB, AgentTab, AgentsTab, subthreadCounts, useHasSubthreads } from "./Agents";
+import {
+  AGENT_TAB,
+  AGENTS_TAB,
+  AgentTab,
+  AgentsTab,
+  subthreadCounts,
+  useConfirmedNoSubthreads,
+  useHasSubthreads,
+} from "./Agents";
 
 const app = await loadPluginApp(() => import("../app"));
 const agentsTab = app.tabs.find((tab) => tab.id === "agents")!;
@@ -118,6 +126,31 @@ describe("Agents tabs", () => {
     await waitFor(() => expect(count).toHaveBeenCalled());
     await act(async () => {});
     expect(screen.getByText("visible")).toBeTruthy();
+  });
+
+  it("forget an earlier zero once a child shows, and wait for a fresh count", async () => {
+    let release: (total: number) => void = () => undefined;
+    const count = vi
+      .fn()
+      .mockResolvedValueOnce({ total: 0 })
+      .mockImplementationOnce(() => new Promise((resolve) => (release = (total) => resolve({ total }))));
+    function Confirmed({ check }: { check: boolean }) {
+      return <span>{useConfirmedNoSubthreads("thr_parent", check) ? "none" : "unconfirmed"}</span>;
+    }
+    const rendered = renderSlot(
+      { component: Confirmed },
+      { check: true },
+      options([parent], { sdk: { threads: { count } } }),
+    );
+    expect(await screen.findByText("none")).toBeTruthy();
+    // A child shows in the list, then goes again while the next count is out.
+    rendered.rerender(<Confirmed check={false} />);
+    expect(screen.getByText("unconfirmed")).toBeTruthy();
+    rendered.rerender(<Confirmed check />);
+    expect(screen.getByText("unconfirmed")).toBeTruthy();
+    await act(async () => release(1));
+    expect(screen.getByText("unconfirmed")).toBeTruthy();
+    expect(count).toHaveBeenCalledTimes(2);
   });
 
   it("ask bb once however many tabs check the same thread", async () => {
