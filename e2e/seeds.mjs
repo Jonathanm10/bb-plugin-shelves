@@ -17,8 +17,6 @@ export async function seed(title, { projectId = fixture.projectId, root } = {}) 
     "",
     "--provider",
     "codex",
-    "--model",
-    "gpt-5",
     "--environment",
     root ?? join(fixture.env.BB_DATA_DIR, "repo"),
   ]);

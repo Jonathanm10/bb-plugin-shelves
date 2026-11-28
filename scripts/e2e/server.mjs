@@ -311,8 +311,6 @@ trace_exporter = "none"
         idle ? "" : "Scratch scheduled e2e fixture",
         "--provider",
         "codex",
-        "--model",
-        "gpt-5",
         ...(idle ? ["--environment", repo] : ["--send-at", "7d"]),
         "--json",
       ]);
