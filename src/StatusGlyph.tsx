@@ -6,7 +6,14 @@ import { unhandledIndicator } from "./child-status";
 import { StillThreadStatusGlyph } from "./StillThreadStatusGlyph";
 import { cn } from "./lib/utils";
 import { relativeTimeLabel } from "./relative-time";
-import { shortStatusLabel, statusToneClass, StatusOrTime, threadShortStatus, useThreadWithDraft } from "./StatusSlot";
+import {
+  shortStatusLabel,
+  statusToneClass,
+  StatusOrTime,
+  threadShortStatus,
+  useStatusThread,
+  useThreadWithDraft,
+} from "./StatusSlot";
 import { useWorkingSinceContext } from "./useWorkingSince";
 import "./working-pulse.css";
 
@@ -159,7 +166,7 @@ export function CompactStatusOrTime({
   /** Quantized clock, shared by every row in one render. */
   now: number;
 }) {
-  const thread = useThreadWithDraft(listedThread);
+  const thread = useThreadWithDraft(useStatusThread(listedThread));
   const workingSince = useWorkingSinceContext();
   const status = threadShortStatus(thread);
   if (status === null || !status.showsDuration) return <StatusOrTime thread={listedThread} now={now} />;

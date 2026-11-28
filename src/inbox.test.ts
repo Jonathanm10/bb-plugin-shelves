@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { sidebarThread as thread } from "./test-fixtures";
-import { childThreadsByParent } from "./ChildThreadList";
+import { childThreadsByParent } from "./ChildThreadDisplay";
 import {
   filterByProjects,
   hideChildrenOfVisibleParents,

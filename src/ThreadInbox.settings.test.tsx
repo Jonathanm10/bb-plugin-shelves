@@ -2,7 +2,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderSlot } from "./test-slot";
-import { inbox, sidebarSettings, defaultSidebarSettings, thread, listProps, loadInboxApp } from "./test-inbox";
+import {
+  inbox,
+  sidebarSettings,
+  defaultSidebarSettings,
+  thread,
+  listProps,
+  loadInboxApp,
+  deferred,
+} from "./test-inbox";
 
 vi.mock("sonner", async () => (await import("./test-inbox")).sonnerMock());
 
@@ -213,14 +221,11 @@ describe("sidebar settings", () => {
     expect(screen.queryByRole("button", { name: "Archive all settled threads" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.queryByRole("switch", { name: "Inactive shelf" })).toBeNull();
-    expect(screen.getByRole("switch", { name: "Show children that need attention" }).getAttribute("aria-checked")).toBe(
-      "true",
-    );
+    expect(screen.queryByRole("switch", { name: "Show children that need attention" })).toBeNull();
 
     fireEvent.change(screen.getByLabelText("Snooze shortcuts"), {
       target: { value: "1h, Wait refresh=5h, Tonight=evening@20:00, Morning=tomorrow@08:30, Monday=next-week@10:00" },
     });
-    fireEvent.click(screen.getByRole("switch", { name: "Show children that need attention" }));
     fireEvent.change(screen.getByLabelText("Child threads sort field"), {
       target: { value: "activity" },
     });
@@ -234,7 +239,6 @@ describe("sidebar settings", () => {
       expect(saved).toEqual({
         ...defaultSidebarSettings,
         snoozePresets: "1h, Wait refresh=5h, Tonight=evening@20:00, Morning=tomorrow@08:30, Monday=next-week@10:00",
-        showRunningChildrenWhenCollapsed: false,
         childSortField: "activity",
         childSortDirection: "descending",
         childIconStyle: "provider",
@@ -325,6 +329,33 @@ describe("sidebar settings", () => {
     expect(screen.queryByLabelText("Hours before inactive")).toBeNull();
     expect((screen.getByLabelText("Child threads sort field") as HTMLSelectElement).value).toBe("created");
     expect((screen.getByLabelText("Child thread icon") as HTMLSelectElement).value).toBe("disc");
+  });
+
+  it("rereads settings changed while a load is in flight instead of keeping its older answer", async () => {
+    const stale = deferred<typeof defaultSidebarSettings>();
+    let loads = 0;
+    const rendered = renderSlot(inbox, listProps, {
+      sidebarThreads: {
+        status: "ready",
+        threads: [thread({ id: "parent", title: "Parent" })],
+        projects: [{ id: "proj_1", name: "bb", isPersonal: false, href: "", settingsHref: "" }],
+      },
+      rpc: {
+        getSidebarSettings: () => {
+          loads += 1;
+          return loads === 1 ? stale.promise : { ...defaultSidebarSettings, dockShelves: true };
+        },
+        listLifecycle: () => ({ rows: [] }),
+      },
+    });
+
+    // bb keeps one read in flight per query: the change waits for it, then rereads.
+    const invalidated = rendered.experimental_invalidateRpc(["sidebar-settings"]);
+    stale.resolve(defaultSidebarSettings);
+    await invalidated;
+    await waitFor(() => expect(loads).toBe(2));
+    await waitFor(() => expect(document.querySelector("[data-shelf-dock]")).not.toBeNull());
+    expect(JSON.parse(window.localStorage.getItem("shelves:settings-cache:v1") ?? "{}").dockShelves).toBe(true);
   });
 
   it("preserves unsaved settings when a realtime refresh arrives", async () => {

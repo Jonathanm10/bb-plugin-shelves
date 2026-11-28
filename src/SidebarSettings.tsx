@@ -30,7 +30,6 @@ const SECTION_BY_SETTING: Record<keyof SidebarSettingsValues, string> = {
   autoSettleAfterDays: "Thread behavior",
   autoSettleOnMerge: "Thread behavior",
   autoSettleKeepPullRequests: "Thread behavior",
-  showRunningChildrenWhenCollapsed: "Child threads",
   childSortField: "Child threads",
   childSortDirection: "Child threads",
   childIconStyle: "Child threads",

@@ -18,11 +18,12 @@ await loadInboxApp();
 // v0.2.34 comes from its tag; main-3578240 captures the later unreleased schema.
 const fixturePath = (name: string) => join(process.cwd(), "src/fixtures", name);
 const hash = (path: string) => createHash("sha256").update(readFileSync(path)).digest("hex");
+// The released fixtures also store showRunningChildrenWhenCollapsed, a setting
+// since removed: reads drop it, so no expectation carries it.
 const releaseSettings = {
   snoozePresets: "1h, 4h, 2d",
   inactiveThreadsEnabled: false,
   inactiveAfterHours: 12,
-  showRunningChildrenWhenCollapsed: false,
   autoSettleInactive: false,
   autoSettleAfterDays: 7,
   autoSettleOnMerge: false,
@@ -146,7 +147,10 @@ it("v0.2.34 contains only its released settings schema and cache shape", () => {
     db.close();
   }
   const storage = JSON.parse(readFileSync(fixturePath("local-storage-v0.2.34.json"), "utf8"));
-  expect(JSON.parse(storage["bb-sidebar:settings-cache:v1"])).toEqual(releaseSettings);
+  expect(JSON.parse(storage["bb-sidebar:settings-cache:v1"])).toEqual({
+    ...releaseSettings,
+    showRunningChildrenWhenCollapsed: false,
+  });
 });
 
 it.each(databaseSnapshots)(
@@ -155,7 +159,6 @@ it.each(databaseSnapshots)(
     const wired = await createWired([], { fixture: fixturePath(`sidebar-${version}.sqlite`) });
     const disabled = {
       inactiveThreadsEnabled: false,
-      showRunningChildrenWhenCollapsed: false,
       autoSettleInactive: false,
       autoSettleOnMerge: false,
     };
@@ -185,12 +188,13 @@ it.each(databaseSnapshots)(
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
-    expect(await enabled.call("getSidebarSettings")).toMatchObject({
+    const upgraded = await enabled.call("getSidebarSettings");
+    expect(upgraded).toMatchObject({
       inactiveThreadsEnabled: true,
-      showRunningChildrenWhenCollapsed: true,
       autoSettleInactive: true,
       autoSettleOnMerge: true,
     });
+    expect(upgraded).not.toHaveProperty("showRunningChildrenWhenCollapsed");
   },
 );
 
@@ -202,7 +206,6 @@ function assertSettingsControls(container: HTMLElement, settings: (typeof snapsh
     ["Dock shelves to the bottom", "dockShelves"],
     ["Auto-settle inactive threads", "autoSettleInactive"],
     ["Auto-settle merged threads", "autoSettleOnMerge"],
-    ["Show children that need attention", "showRunningChildrenWhenCollapsed"],
   ] as const) {
     expect(ui.getByRole("switch", { name: label }).getAttribute("aria-checked")).toBe(String(settings[field]));
   }
@@ -225,6 +228,7 @@ function assertSettingsControls(container: HTMLElement, settings: (typeof snapsh
     expect(ui.getByRole("spinbutton", { name: label })).toHaveProperty("value", String(settings[field]));
     fireEvent.click(control);
   }
+  expect(ui.queryByRole("switch", { name: "Show children that need attention" })).toBeNull();
   expect(ui.queryByRole("switch", { name: "Project colors" })).toBeNull();
   expect(ui.queryByRole("combobox", { name: "Show project stripes in" })).toBeNull();
 }
@@ -299,11 +303,11 @@ it.each(snapshots)(
     ]) {
       expect(within(screen.getByRole("region", { name })).getByText(`Golden ${id}`)).toBeDefined();
     }
-    expect(screen.getByText("Golden expanded-child")).toBeDefined();
-    // Both stored expansions now show: the Active override's, and the Settled
-    // parent's, which releases before shelf children kept but never drew.
-    expect(screen.getAllByRole("list", { name: "Child threads" })).toHaveLength(2);
-    expect(within(screen.getByRole("region", { name: "Settled" })).getByText("Golden child")).toBeDefined();
+    // The stored child expansions are retired: children have no rows, and
+    // their parents' rows stand for them.
+    expect(screen.queryByText("Golden expanded-child")).toBeNull();
+    expect(screen.queryByText("Golden child")).toBeNull();
+    expect(screen.queryByRole("list", { name: "Child threads" })).toBeNull();
     const active = screen.getByRole("region", { name: "Active" });
     expect(
       within(active)

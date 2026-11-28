@@ -30,12 +30,14 @@ interface InboxContextInputs {
   snoozePresets: readonly ConfiguredSnoozePreset[];
   lifecycle: LifecycleApi;
   childrenByParentId: ReadonlyMap<string, readonly PluginSidebarThread[]>;
-  activeThreadId: string | null;
+  /** Threads with a descendant waiting on the user (threadsWithAskingDescendants). */
+  askingParentIds: ReadonlySet<string>;
+  /** The row standing for the open thread: itself, or its nearest listed ancestor. */
+  activeListThreadId: string | null;
   now: number;
   onNavigate: () => void;
   settleThread: (thread: PluginSidebarThread) => void;
   snoozeThread: (thread: PluginSidebarThread, until: number) => void;
-  toggleChildExpansion: (threadId: string) => void;
   setRenamingShelfLocks: ReturnType<typeof useRenamingShelfLocks>[1];
   setScope: Dispatch<SetStateAction<string[]>>;
   setExpandedShelves: Dispatch<SetStateAction<ShelfExpansionState>>;
@@ -53,12 +55,12 @@ export function useInboxContextValues({
   snoozePresets,
   lifecycle,
   childrenByParentId,
-  activeThreadId,
+  askingParentIds,
+  activeListThreadId,
   now,
   onNavigate,
   settleThread,
   snoozeThread,
-  toggleChildExpansion,
   setRenamingShelfLocks,
   setScope,
   setExpandedShelves,
@@ -75,15 +77,24 @@ export function useInboxContextValues({
       snoozePresets,
       lifecycle,
       childrenByParentId,
+      askingParentIds,
     }),
-    [providerById, projectNameById, projects, sidebarSettings, snoozePresets, lifecycle, childrenByParentId],
+    [
+      providerById,
+      projectNameById,
+      projects,
+      sidebarSettings,
+      snoozePresets,
+      lifecycle,
+      childrenByParentId,
+      askingParentIds,
+    ],
   );
   const actions = useMemo(
     () => ({
       onNavigate,
       settleThread,
       snoozeThread,
-      toggleChildExpansion,
       setRenamingShelfLocks,
       setScope,
       setExpandedShelves,
@@ -96,7 +107,6 @@ export function useInboxContextValues({
       onNavigate,
       settleThread,
       snoozeThread,
-      toggleChildExpansion,
       setRenamingShelfLocks,
       setScope,
       setExpandedShelves,
@@ -106,7 +116,7 @@ export function useInboxContextValues({
       lifecycle,
     ],
   );
-  const activity = useMemo(() => ({ activeThreadId, now }), [activeThreadId, now]);
+  const activity = useMemo(() => ({ activeListThreadId, now }), [activeListThreadId, now]);
   return { environment, actions, activity };
 }
 
@@ -151,13 +161,10 @@ export function InboxProvider({
   );
 }
 
-function requireInboxContext<T>(value: T | null): T {
+function useRequiredContext<T>(context: Context<T | null>): T {
+  const value = useContext(context);
   if (value === null) throw new Error("Inbox consumers must be inside InboxProvider");
   return value;
-}
-
-function useRequiredContext<T>(context: Context<T | null>): T {
-  return requireInboxContext(useContext(context));
 }
 
 export function useInboxEnvironment() {
@@ -170,31 +177,4 @@ export function useInboxActions() {
 
 export function useInboxActivity() {
   return useRequiredContext(InboxActivityContext);
-}
-
-type ExplicitChildListInputs = {
-  childrenByParent: ReadonlyMap<string, readonly PluginSidebarThread[]>;
-  /** Runs on a click that bb's link routing opens; it does not navigate. */
-  onThreadOpen: () => void;
-};
-
-export type InboxChildListInputs = {
-  now?: number;
-  activeThreadId?: string | null;
-} & Partial<ExplicitChildListInputs>;
-
-/** Inputs a list leaves out come from the inbox; a standalone list passes them all. */
-export function useInboxChildList<T extends InboxChildListInputs>(props: T) {
-  const environment = useContext(InboxEnvironmentContext);
-  const actions = useContext(InboxActionsContext);
-  const activity = useContext(InboxActivityContext);
-  const childrenByParent = props.childrenByParent ?? requireInboxContext(environment).childrenByParentId;
-  const onThreadOpen = props.onThreadOpen ?? requireInboxContext(actions).onNavigate;
-  return {
-    ...props,
-    childrenByParent,
-    onThreadOpen,
-    now: props.now ?? activity?.now,
-    activeThreadId: props.activeThreadId !== undefined ? props.activeThreadId : activity?.activeThreadId,
-  };
 }

@@ -119,9 +119,9 @@ interface TreeThread {
 /**
  * The row that carries each thread in the sidebar: the thread itself when its
  * parent is not in the list, else the row that carries its parent. Children
- * have no row of their own while their parent is on screen; they are listed
- * inside the parent's row and go wherever that row goes, so they share its
- * shelf. A cycle has no row at all, and its threads map to null.
+ * have no row of their own while their parent is on screen; the parent's row
+ * stands for them and goes wherever it goes, so they share its shelf. A cycle
+ * has no row at all, and its threads map to null.
  *
  * The sidebar and `bb shelves list` both place threads by this rule.
  */
@@ -161,8 +161,8 @@ export function placeOnRowShelves<T extends TreeThread, Shelf>(
 }
 
 /**
- * Child threads leave the flat list and are listed inside their parent's row
- * instead, behind its child badge.
+ * Child threads leave the flat list, as subagents do in T3 Code: the parent's
+ * row stands for them, and its hover card lists them.
  *
  * A child is only hidden when its parent is actually on screen. An orphan
  * (parent archived, deleted, or filtered out by the project scope) stays in

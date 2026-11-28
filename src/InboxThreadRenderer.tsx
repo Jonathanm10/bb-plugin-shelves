@@ -21,7 +21,6 @@ const InboxThread = memo(function InboxThread({
   compact,
   renameShelf,
   isWoke,
-  childrenExpanded,
   threadReorderControls,
   activeSortMode,
 }: {
@@ -32,12 +31,11 @@ const InboxThread = memo(function InboxThread({
   compact: boolean;
   renameShelf: "active" | "working";
   isWoke: boolean;
-  childrenExpanded: boolean;
   threadReorderControls: ReorderControls;
   activeSortMode: ActiveSortMode;
 }) {
   const { sidebarSettings, lifecycle, childrenByParentId } = useInboxEnvironment();
-  const { activeThreadId } = useInboxActivity();
+  const { activeListThreadId } = useInboxActivity();
   const { setRenamingShelfLocks } = useInboxActions();
   const settings = sidebarSettings ?? DEFAULT_SIDEBAR_SETTINGS;
   const onRenamingChange = useCallback(
@@ -56,13 +54,12 @@ const InboxThread = memo(function InboxThread({
       thread={thread}
       showProject={showProject}
       projectIconOnly={settings.compactProjectIconOnly}
-      isActive={thread.id === activeThreadId}
+      isActive={thread.id === activeListThreadId}
       isWoke={isWoke}
       canPark={lifecycle.canPark(thread)}
       canSnooze={lifecycle.canSnooze(thread)}
       onRenamingChange={onRenamingChange}
       childThreads={childrenByParentId.get(thread.id) ?? NO_CHILDREN}
-      childrenExpanded={childrenExpanded}
       reorder={
         !reorderable ||
         (shelf === "pinned" && thread.pinSortKey == null) ||
@@ -82,12 +79,10 @@ const InboxThread = memo(function InboxThread({
 
 export function createInboxThreadRenderer({
   wokeThreadIds,
-  expandedChildParentIds,
   threadReorderControls,
   activeSortMode,
 }: {
   wokeThreadIds: ReadonlySet<string>;
-  expandedChildParentIds: ReadonlySet<string>;
   threadReorderControls: ReorderControls;
   activeSortMode: ActiveSortMode;
 }) {
@@ -108,7 +103,6 @@ export function createInboxThreadRenderer({
       compact={compact}
       renameShelf={renameShelf}
       isWoke={wokeThreadIds.has(thread.id)}
-      childrenExpanded={expandedChildParentIds.has(thread.id)}
       threadReorderControls={threadReorderControls}
       activeSortMode={activeSortMode}
     />

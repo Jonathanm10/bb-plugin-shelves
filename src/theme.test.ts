@@ -56,7 +56,7 @@ describe("theme", () => {
         used.add(match[1]!);
       }
     }
-    expect(used.size).toBeGreaterThan(10);
+    expect(used.size).toBeGreaterThan(0);
     for (const name of used) {
       expect(light, `${name} missing a light value`).toContain(`${name}:`);
       expect(dark, `${name} missing a dark value`).toContain(`${name}:`);

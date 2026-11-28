@@ -1,4 +1,4 @@
-import { useProviders, useSidebarThreadSplit, useSidebarThreads } from "./bb-sdk";
+import { useProviders, useSidebarThreads } from "./bb-sdk";
 import { useEffect, useId, useState, type ReactElement } from "react";
 import { useRpc, type PluginSidebarThread } from "@get-bb/plugin-sdk/app";
 import type { threadInboxRpcContract } from "./contract";
@@ -8,12 +8,13 @@ import { Icon, type IconName } from "./components/Icon";
 import { ProviderGlyph } from "./ProviderGlyph";
 import { machineIconName } from "./ThreadMetadata";
 import { StatusGlyph } from "./StatusGlyph";
-import { useThreadRowStatus, useThreadWithDraft } from "./StatusSlot";
+import { useStatusThread, useThreadRowStatus } from "./StatusSlot";
 import { StillThreadStatusGlyph } from "./StillThreadStatusGlyph";
 import { ProjectFavicon } from "./ProjectFavicon";
 import { projectIconUrl } from "./project-icons";
-import { compareChildThreads, useChildThreadDisplay } from "./ChildThreadDisplay";
-import { cn } from "./lib/utils";
+import { subthreadsOf, useChildThreadDisplay } from "./ChildThreadDisplay";
+import { SubthreadRow, useCardStatus } from "./SubthreadRow";
+import { useInboxEnvironment } from "./InboxContext";
 
 export function ThreadDetailsTooltip({
   thread,
@@ -77,15 +78,13 @@ export function ThreadDetailsTooltip({
   }, [call, thread.id, visible]);
 
   const { sort: childSort } = useChildThreadDisplay();
-  const status = useCardStatus(thread);
-  const rowStatus = useThreadRowStatus(thread);
+  const statusThread = useStatusThread(thread);
+  const { askingParentIds } = useInboxEnvironment();
+  const status = useCardStatus(statusThread);
+  const rowStatus = useThreadRowStatus(statusThread);
   const project = projects.find((entry) => entry.id === thread.projectId);
   const isWorktree = thread.environment?.isWorktree === true;
-  const subthreads = visible
-    ? threads
-        .filter((child) => !child.isArchived && child.parentThreadId === thread.id && child.id !== thread.id)
-        .sort(compareChildThreads(childSort))
-    : [];
+  const subthreads = visible ? subthreadsOf(threads, thread.id, childSort) : [];
   const label = (
     <div className="flex flex-col gap-2">
       <div className="line-clamp-2 break-words text-xs font-semibold leading-4 text-popover-foreground">
@@ -174,7 +173,11 @@ export function ThreadDetailsTooltip({
               >
                 {subthreads.map((child) => (
                   <li key={child.id} className="min-w-0 pl-5">
-                    <SubthreadRow thread={child} onOpen={() => setOpen(false)} />
+                    <SubthreadRow
+                      thread={child}
+                      descendantAsks={askingParentIds.has(child.id)}
+                      onClick={() => setOpen(false)}
+                    />
                   </li>
                 ))}
               </ul>
@@ -189,49 +192,6 @@ export function ThreadDetailsTooltip({
     <ThreadHoverCard content={label} open={visible} onOpenChange={setOpen}>
       {children}
     </ThreadHoverCard>
-  );
-}
-
-/** The status of the card and of each subthread, worded once so its glyph and its text agree. */
-function useCardStatus(thread: PluginSidebarThread) {
-  const shown = useThreadWithDraft(thread);
-  if (thread.hasPendingInteraction) return { label: "Needs you", indicator: "waiting-for-input" } as const;
-  return { label: shown.indicatorLabel ?? "Idle", indicator: shown.indicator };
-}
-
-/** bb's link routing opens the subthread; `onOpen` only closes the card. */
-function SubthreadRow({ thread, onOpen }: { thread: PluginSidebarThread; onOpen: () => void }) {
-  const { splitProps } = useSidebarThreadSplit(thread.id);
-  const { providers } = useProviders();
-  const provider = providers.find((entry) => entry.id === thread.providerId);
-  const status = useCardStatus(thread);
-  return (
-    <a
-      href={thread.href}
-      aria-label={`Open subthread: ${threadDisplayTitle(thread)}`}
-      draggable={false}
-      onPointerDown={splitProps.onPointerDown}
-      onClick={onOpen}
-      className={cn(
-        "flex w-full min-w-0 items-start gap-2 rounded-sm text-left hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-        splitProps.onPointerDown ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
-      )}
-    >
-      <ProviderGlyph
-        providerId={thread.providerId}
-        provider={provider ?? null}
-        className="mt-px size-3.5 shrink-0 [&_span]:size-3.5"
-      />
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 break-words">{threadDisplayTitle(thread)}</span>
-        <span className="flex items-center gap-1 text-[11px] leading-4 text-muted-foreground">
-          <span className="truncate">
-            {provider?.displayName ?? thread.providerId} · {status.label}
-          </span>
-          <StatusGlyph indicator={status.indicator} label={null} className="size-2.5" />
-        </span>
-      </span>
-    </a>
   );
 }
 

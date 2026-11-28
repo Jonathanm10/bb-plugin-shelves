@@ -31,7 +31,6 @@ export function CompactShelf({
   visibleThreads,
   settledLimit,
   onLoadMore,
-  expandedChildParentIds,
 }: {
   label: string;
   threads: readonly PluginSidebarThread[];
@@ -41,10 +40,9 @@ export function CompactShelf({
   visibleThreads: readonly PluginSidebarThread[];
   settledLimit?: number;
   onLoadMore?: () => void;
-  expandedChildParentIds: ReadonlySet<string>;
 }) {
   const { lifecycle } = useInboxEnvironment();
-  const { activeThreadId, now: clockNow } = useInboxActivity();
+  const { activeListThreadId, now: clockNow } = useInboxActivity();
   const attachListMotionRef = useListMotion<HTMLUListElement>();
   const now = useMemo(() => Date.now(), [clockNow, visibleThreads]);
   if (threads.length === 0 && shelf !== "settled") return null;
@@ -63,12 +61,11 @@ export function CompactShelf({
           <SlimRow
             key={thread.id}
             thread={thread}
-            isActive={thread.id === activeThreadId}
+            isActive={thread.id === activeListThreadId}
             shelf={shelf}
             parkedAt={lifecycle.parkedAtFor(thread)}
             wakeAt={lifecycle.wakeAtFor(thread)}
             now={now}
-            childrenExpanded={expandedChildParentIds.has(thread.id)}
           />
         ))}
       </ul>

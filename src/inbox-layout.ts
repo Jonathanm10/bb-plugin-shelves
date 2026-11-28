@@ -24,7 +24,7 @@ const MIN_PROJECT_GROUP_SIZE = 2;
 
 /** How many threads a collapsed group hides with one kind of news. */
 export interface GroupAlert {
-  kind: Exclude<ChildStatusKind, "working">;
+  kind: ChildStatusKind;
   count: number;
 }
 
@@ -159,11 +159,8 @@ export function visibleShelfThreads(
   expanded: boolean,
   activeThreadId: string | null,
   limit = threads.length,
-  attentionParentIds?: ReadonlySet<string>,
 ): PluginSidebarThread[] {
-  if (!expanded) {
-    return threads.filter((thread) => thread.id === activeThreadId || attentionParentIds?.has(thread.id));
-  }
+  if (!expanded) return threads.filter((thread) => thread.id === activeThreadId);
   return threads.filter((thread, index) => index < limit || thread.id === activeThreadId);
 }
 

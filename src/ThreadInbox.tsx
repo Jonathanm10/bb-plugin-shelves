@@ -22,13 +22,12 @@ import {
 import type { ThreadReorderControls } from "./ThreadCard";
 import { InboxProvider, useInboxContextValues } from "./InboxContext";
 import { createInboxThreadRenderer } from "./InboxThreadRenderer";
-import { childThreadsByParent, collapsedChildThreads } from "./ChildThreadList";
-import { useChildThreadDisplayValue } from "./ChildThreadDisplay";
+import { childThreadsByParent, useChildThreadDisplayValue } from "./ChildThreadDisplay";
+import { threadsWithAskingDescendants } from "./child-status";
 import { useLifecycle } from "./useLifecycle";
 import { useLifecycleRows, type LifecycleRows } from "./useLifecycleRows";
 import type { createDragPreview } from "./drag-preview";
 import { usePinnedReorder } from "./usePinnedReorder";
-import { useCollapseChildrenOnSettle } from "./useCollapseChildrenOnSettle";
 import { useInboxReorder } from "./useInboxReorder";
 import { useInboxProjectGroups } from "./useInboxProjectGroups";
 import { environmentUnitKey } from "./environment-groups";
@@ -39,11 +38,10 @@ import { threadDisplayTitle } from "./inbox";
 import { movePinnedIdByOffset, orderPinnedThreads, rebaseMovedId } from "./pinned-order";
 import { parseConfiguredSnoozePresets } from "./lifecycle";
 import { DEFAULT_SIDEBAR_SETTINGS } from "./sidebar-settings";
-import { useWorkingForDisplay } from "./StatusSlot";
 import { useScrollFade } from "./useScrollFade";
 import { useShelveActions } from "./useShelveActions";
 import { usePersistedPreference } from "./lib/use-persisted-preference";
-import { activeSortCodec, childExpansionCodec, shelfExpansionCodec } from "./lib/inbox-preference-codecs";
+import { activeSortCodec, shelfExpansionCodec } from "./lib/inbox-preference-codecs";
 const SETTLED_INITIAL_LIMIT = 10;
 
 type ActiveShelfKind = "pinned" | "inbox";
@@ -88,10 +86,6 @@ function ThreadInboxContent({
   const [scope, setScope] = useProjectScope({ projects, status });
   const now = useQuantizedNow();
   const projectNameById = useMemo(() => new Map(projects.map((project) => [project.id, project.name])), [projects]);
-  const [expandedChildParentIds, setExpandedChildParentIds] = usePersistedPreference(
-    STORAGE_KEYS.childExpansion.key,
-    childExpansionCodec,
-  );
   const [expandedShelves, setExpandedShelves] = usePersistedPreference(
     STORAGE_KEYS.shelfExpansion.key,
     shelfExpansionCodec,
@@ -100,25 +94,14 @@ function ThreadInboxContent({
   const [settledLimit, setSettledLimit] = useState(SETTLED_INITIAL_LIMIT);
   const [renamingShelfLocks, setRenamingShelfLocks] = useRenamingShelfLocks(threads, lifecycle);
   const providerById = useMemo(() => new Map(providers.map((provider) => [provider.id, provider])), [providers]);
-  const childDisplay = useChildThreadDisplayValue(sidebarSettings, providerById);
+  const childDisplay = useChildThreadDisplayValue(sidebarSettings);
   const childrenByParentId = useMemo(
     () => childThreadsByParent(threads, childDisplay.sort),
     [threads, childDisplay.sort],
   );
-  useEffect(() => {
-    setExpandedChildParentIds((current) => {
-      const next = new Set([...current].filter((threadId) => childrenByParentId.has(threadId)));
-      return next.size === current.size ? current : next;
-    });
-  }, [childrenByParentId]);
-  const toggleChildExpansion = useCallback((parentThreadId: string) => {
-    setExpandedChildParentIds((current) => {
-      const next = new Set(current);
-      if (next.has(parentThreadId)) next.delete(parentThreadId);
-      else next.add(parentThreadId);
-      return next;
-    });
-  }, []);
+  // A child's question has no row of its own: the tree's listed row answers
+  // for it, on its shelf and in its status.
+  const askingParentIds = useMemo(() => threadsWithAskingDescendants(threads), [threads]);
 
   const {
     activeListThreadId,
@@ -132,6 +115,7 @@ function ThreadInboxContent({
     settled,
   } = useInboxShelfThreads({
     activeThreadId,
+    askingParentIds,
     childrenByParentId,
     lifecycle,
     renamingShelfLocks,
@@ -139,7 +123,6 @@ function ThreadInboxContent({
     threads,
     workingShelfEnabled,
   });
-  useCollapseChildrenOnSettle(settled, lifecycle, setExpandedChildParentIds);
 
   const pinnedReorder = usePinnedReorder(allPinnedBase);
   const inboxReorder = useInboxReorder(allInboxBase);
@@ -176,35 +159,16 @@ function ThreadInboxContent({
   }, [dragOrder, pinnedBase, pinnedReorder.ids]);
   const orderedInbox = useMemo(() => orderPinnedThreads(inboxBase, inboxReorder.ids), [inboxBase, inboxReorder.ids]);
   const working = useMemo(() => sortWorkingThreads(workingBase, workingSince), [workingBase, workingSince]);
-  // Keep the root of an attention path reachable when its shelf is folded.
-  const isWorking = useWorkingForDisplay();
-  const attentionParentIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (
-      !(sidebarSettings?.showRunningChildrenWhenCollapsed ?? DEFAULT_SIDEBAR_SETTINGS.showRunningChildrenWhenCollapsed)
-    ) {
-      return ids;
-    }
-    for (const thread of [...pinnedBase, ...inboxBase]) {
-      if (
-        collapsedChildThreads(childrenByParentId.get(thread.id) ?? [], childrenByParentId, null, true, isWorking)
-          .length > 0
-      ) {
-        ids.add(thread.id);
-      }
-    }
-    return ids;
-  }, [childrenByParentId, inboxBase, isWorking, pinnedBase, sidebarSettings?.showRunningChildrenWhenCollapsed]);
   const visiblePinned = useMemo(
-    () => visibleShelfThreads(pinned, expandedShelves.pinned, activeListThreadId, undefined, attentionParentIds),
-    [attentionParentIds, activeListThreadId, expandedShelves.pinned, pinned],
+    () => visibleShelfThreads(pinned, expandedShelves.pinned, activeListThreadId),
+    [activeListThreadId, expandedShelves.pinned, pinned],
   );
   const projectGroups = useInboxProjectGroups({
     orderedInbox,
     dragOrder,
     expanded: expandedShelves.active,
     activeThreadId: activeListThreadId,
-    attentionIds: attentionParentIds,
+    askingParentIds,
     projectNameById,
     projectMode: activeSortMode === "project",
     orderReady: status === "ready" && inboxReorder.loaded,
@@ -379,12 +343,13 @@ function ThreadInboxContent({
     snoozePresets,
     lifecycle,
     childrenByParentId,
-    activeThreadId,
+    askingParentIds,
+    // An open child has no row of its own; its nearest listed ancestor stands for it.
+    activeListThreadId,
     now,
     onNavigate,
     settleThread,
     snoozeThread,
-    toggleChildExpansion,
     setRenamingShelfLocks,
     setScope,
     setExpandedShelves,
@@ -394,7 +359,6 @@ function ThreadInboxContent({
   });
   const renderActiveThread = createInboxThreadRenderer({
     wokeThreadIds,
-    expandedChildParentIds,
     threadReorderControls,
     activeSortMode,
   });
@@ -419,7 +383,6 @@ function ThreadInboxContent({
         reorderAnnouncement={reorderAnnouncement}
         attachScrollFadeRef={attachScrollFadeRef}
         status={status}
-        expandedChildParentIds={expandedChildParentIds}
         dockShelvesEnabled={dockShelvesEnabled}
         attachShelvesMotionRef={attachShelvesMotionRef}
         attachDockMotionRef={attachDockMotionRef}

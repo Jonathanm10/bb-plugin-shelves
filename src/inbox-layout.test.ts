@@ -113,8 +113,8 @@ describe("sortActiveThreads", () => {
 });
 describe("visibleShelfThreads", () => {
   const rows = [thread({ id: "a" }), thread({ id: "b" }), thread({ id: "c" })];
-  it("retains active and attention paths in a collapsed shelf", () => {
-    expect(visibleShelfThreads(rows, false, "c", 0, new Set(["a"]))).toEqual([rows[0], rows[2]]);
+  it("retains only the active row in a collapsed shelf", () => {
+    expect(visibleShelfThreads(rows, false, "c", 0)).toEqual([rows[2]]);
   });
   it("retains the active row beyond an expanded shelf's page limit", () => {
     expect(visibleShelfThreads(rows, true, "c", 1)).toEqual([rows[0], rows[2]]);
@@ -228,8 +228,8 @@ describe("projectGroupView alerts", () => {
   it("counts the news a collapsed group hides, most urgent first, leaving out work", () => {
     expect(view(["p"])[0]).toMatchObject({
       alerts: [
-        { kind: "failed", count: 2 },
         { kind: "needs-you", count: 1 },
+        { kind: "failed", count: 2 },
         { kind: "done", count: 1 },
       ],
     });

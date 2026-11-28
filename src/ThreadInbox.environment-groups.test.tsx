@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { PluginSidebarThread } from "@get-bb/plugin-sdk/app";
 import { renderSlot } from "./test-slot";
 import { inbox, thread, listProps, loadInboxApp, rowLinks, startDrag } from "./test-inbox";
@@ -140,34 +140,19 @@ it("keeps an open child's ancestor visible through environment, project, and she
       thread({ id: "child", title: "Open child", parentThreadId: "a", environment: worktree("different") }),
     ],
   });
+  // The child has no row; its parent's row stands for it, active, at every fold.
+  const parentIsActive = () =>
+    expect(screen.getByRole("link", { name: "Parent" }).getAttribute("aria-current")).toBe("page");
   fireEvent.click(screen.getByRole("button", { name: "search (2)" }));
   expect(screen.queryByRole("link", { name: "Other root" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Parent" })).toBeDefined();
-  expect(screen.getByRole("link", { name: "Open child thread: Open child" })).toBeDefined();
+  parentIsActive();
   fireEvent.click(screen.getByRole("button", { name: "Sidebar (2)" }));
   expect(screen.queryByRole("button", { name: "search (2)" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Parent" })).toBeDefined();
+  parentIsActive();
   fireEvent.click(screen.getByRole("button", { name: "Active" }));
   expect(screen.queryByRole("button", { name: "Sidebar (2)" })).toBeNull();
-  expect(screen.getByRole("link", { name: "Open child thread: Open child" })).toBeDefined();
-});
-
-it("keeps a running child's parent visible in a collapsed environment", () => {
-  setup({
-    rows: [
-      thread({ id: "a", title: "Parent", environment: worktree("search") }),
-      thread({ id: "b", title: "Other root", environment: worktree("search") }),
-      thread({
-        id: "child",
-        title: "Working child",
-        parentThreadId: "a",
-        indicator: "runtime",
-      }),
-    ],
-  });
-  fireEvent.click(screen.getByRole("button", { name: "search (2)" }));
-  expect(screen.getByRole("link", { name: "Parent" })).toBeDefined();
-  expect(screen.queryByRole("link", { name: "Other root" })).toBeNull();
+  parentIsActive();
+  expect(screen.queryByRole("link", { name: /Open child/ })).toBeNull();
 });
 
 it("reorders threads only within their environment and moves whole environments within the project", async () => {
@@ -181,105 +166,6 @@ it("reorders threads only within their environment and moves whole environments 
     rowLinks(screen.getByRole("region", { name: "search worktree" })).map((link) => link.getAttribute("aria-label")),
   ).toEqual(["Search review", "Search implementation"]);
 });
-
-it.each(["project", "shelf"].flatMap((fold) => ["keyboard", "pointer"].map((gesture) => ({ fold, gesture }))))(
-  "reorders flat rows in a collapsed grouped $fold with $gesture",
-  async ({ fold, gesture }) => {
-    const rendered = setup({
-      activeThreadId: "a",
-      rows: [
-        thread({ id: "a", title: "Search implementation", environment: worktree("search") }),
-        thread({ id: "b", title: "Search review", environment: worktree("search") }),
-        thread({ id: "c", title: "Menu implementation", environment: worktree("menus") }),
-        thread({ id: "d", title: "Menu review", environment: worktree("menus") }),
-        thread({ id: "child", title: "Working child", parentThreadId: "c", indicator: "runtime" }),
-      ],
-    });
-    await waitFor(() => expect(rendered.rpcCalls.some((call) => call.method === "listInboxOrder")).toBe(true));
-    fireEvent.click(screen.getByRole("button", { name: fold === "project" ? "Sidebar (4)" : "Active" }));
-    const active = screen.getByRole("region", { name: "Active" });
-    const visible = () => rowLinks(active).map((link) => link.getAttribute("aria-label"));
-    expect(visible()).toEqual(["Search implementation", "Menu implementation"]);
-    expect(within(active).queryByRole("region", { name: "search worktree" })).toBeNull();
-    const row = screen.getByRole("link", { name: "Search implementation" });
-    if (gesture === "keyboard") {
-      fireEvent.keyDown(row, { key: "ArrowDown", altKey: true });
-      expect(screen.getByText("Search implementation moved to 2 of 2 in Active")).toBeDefined();
-    } else {
-      const drag = startDrag(row, screen.getByRole("link", { name: "Menu implementation" }).closest("li")!, 60);
-      expect(visible()).toEqual(["Menu implementation", "Search implementation"]);
-      drag.drop();
-    }
-    await waitFor(() =>
-      expect(rendered.save).toHaveBeenCalledExactlyOnceWith({ inboxThreadIds: ["child", "c", "b", "a", "d"] }),
-    );
-    expect(visible()).toEqual(["Menu implementation", "Search implementation"]);
-  },
-);
-
-it.each([false, true].flatMap((enabled) => ["keyboard", "pointer"].map((gesture) => ({ enabled, gesture }))))(
-  "keeps folded Active reordering within projects: grouping=$enabled/$gesture",
-  async ({ enabled, gesture }) => {
-    const rows = [
-      thread({ id: "a", title: "A", environment: worktree("search") }),
-      thread({ id: "x", title: "X", projectId: "other" }),
-      thread({ id: "b", title: "B", environment: worktree("search") }),
-      thread({ id: "c", title: "C", environment: worktree("menus") }),
-      thread({ id: "y", title: "Y", projectId: "other" }),
-      thread({ id: "d", title: "D", environment: worktree("menus") }),
-      ...["x", "c", "y"].map((id) =>
-        thread({
-          id: `child-${id}`,
-          title: `Working child of ${id}`,
-          projectId: id === "c" ? "proj_1" : "other",
-          parentThreadId: id,
-          indicator: "runtime",
-        }),
-      ),
-    ];
-    const rendered = setup({ enabled, activeThreadId: "a", rows });
-    await waitFor(() => expect(rendered.rpcCalls.some((call) => call.method === "listInboxOrder")).toBe(true));
-    await rendered.pushOrder(rows.map((row) => row.id));
-    fireEvent.click(screen.getByRole("button", { name: "Active" }));
-    const active = screen.getByRole("region", { name: "Active" });
-    const visible = () => rowLinks(active).map((link) => link.getAttribute("aria-label"));
-    // Folded rows stay in their projects' slots.
-    expect(visible()).toEqual(["A", "C", "X", "Y"]);
-    const row = within(active).getByRole("link", { name: "A" });
-    if (gesture === "keyboard") {
-      await act(async () => {
-        fireEvent.keyDown(row, { key: "ArrowDown", altKey: true });
-      });
-      expect(screen.getByRole("status").textContent).toBe("A moved to 2 of 2 in Active");
-    } else {
-      vi.mocked(document.elementFromPoint).mockReturnValue(
-        within(active).getByRole("link", { name: "X" }).closest("li")!,
-      );
-      fireEvent.pointerDown(row, { button: 0, clientX: 20, clientY: 0, pointerId: 1 });
-      fireEvent.pointerMove(window, { buttons: 1, clientX: 20, clientY: 30, pointerId: 1 });
-      expect(visible()).toEqual(["A", "C", "X", "Y"]);
-      expect(rendered.save).not.toHaveBeenCalled();
-      vi.mocked(document.elementFromPoint).mockReturnValue(
-        within(active).getByRole("link", { name: "C" }).closest("li")!,
-      );
-      fireEvent.pointerMove(window, { buttons: 1, clientX: 20, clientY: 60, pointerId: 1 });
-      expect(visible()).toEqual(["C", "A", "X", "Y"]);
-      fireEvent.pointerUp(window, { clientX: 20, clientY: 60, pointerId: 1 });
-      expect(screen.getByRole("status").textContent).toBe("");
-    }
-    await waitFor(() =>
-      expect(rendered.save).toHaveBeenCalledExactlyOnceWith({
-        inboxThreadIds: ["c", "x", "b", "a", "y", "d", "child-x", "child-c", "child-y"],
-      }),
-    );
-    expect(visible()).toEqual(["C", "A", "X", "Y"]);
-    if (gesture === "keyboard") {
-      fireEvent.keyDown(row, { key: "ArrowDown", altKey: true });
-      expect(screen.getByRole("status").textContent).toBe("A is already last in Active");
-      expect(rendered.save).toHaveBeenCalledTimes(1);
-    }
-  },
-);
 
 it("rebases an environment drag on host updates while preserving another project's slot", async () => {
   const rendered = setup({

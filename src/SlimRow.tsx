@@ -1,24 +1,23 @@
-import { memo, useId, useState } from "react";
+import { memo, useState } from "react";
 import { useSidebarThreadShortcut, type PluginSidebarThread } from "@get-bb/plugin-sdk/app";
 import { Icon } from "./components/Icon";
 import { Tooltip } from "./components/Tooltip";
-import { ChildThreadBadge, ChildThreadList, collapsedChildThreads } from "./ChildThreadList";
 import { CompactRow } from "./CompactRow";
 import { RowContextMenu } from "./RowContextMenu";
-import { StatusOrTime, useWorkingForDisplay } from "./StatusSlot";
+import { StatusOrTime } from "./StatusSlot";
 import { threadDisplayTitle } from "./inbox";
 import { snoozeWakeLabel } from "./lifecycle";
 import { useProjectColor } from "./ProjectColors";
 import { ShortcutHint } from "./bb-sdk";
 import { rowKeyshortcuts } from "./lib/keyshortcuts";
-import { useInboxActivity, useInboxEnvironment, useInboxActions } from "./InboxContext";
+import { useInboxEnvironment, useInboxActions } from "./InboxContext";
 import { useRowStatusRuns } from "./useLifecycle";
 import { projectIconUrl as iconUrl } from "./project-icons";
 
 /**
- * A parked, snoozed, or settled thread: one line instead of a card, with its
- * children behind the same chip as a compact card. Density comes from the user
- * actually parking work, never from the sidebar guessing what still matters.
+ * A parked, snoozed, or settled thread: one line instead of a card. Density
+ * comes from the user actually parking work, never from the sidebar guessing
+ * what still matters.
  *
  * Same structure as the card — a full-bleed anchor under the restore button,
  * because a `<button>` inside an `<a>` is invalid interactive nesting.
@@ -30,7 +29,6 @@ export const SlimRow = memo(function SlimRow({
   parkedAt,
   wakeAt,
   now,
-  childrenExpanded,
 }: {
   thread: PluginSidebarThread;
   isActive: boolean;
@@ -38,20 +36,11 @@ export const SlimRow = memo(function SlimRow({
   parkedAt?: number | null;
   wakeAt: number | null;
   now: number;
-  childrenExpanded: boolean;
 }) {
-  const { projectNameById, snoozePresets, lifecycle, childrenByParentId } = useInboxEnvironment();
-  const { onNavigate, settleThread, snoozeThread, toggleChildExpansion } = useInboxActions();
-  const { activeThreadId } = useInboxActivity();
-  const childThreads = childrenByParentId.get(thread.id) ?? [];
-  const childListId = useId();
-  const isWorking = useWorkingForDisplay();
-  // Shelved rows stay one line: children show only when expanded, or on the
-  // way to the open thread, never because one needs attention.
-  const showChildren =
-    childThreads.length > 0 &&
-    (childrenExpanded ||
-      collapsedChildThreads(childThreads, childrenByParentId, activeThreadId, false, isWorking).length > 0);
+  const { projectNameById, snoozePresets, lifecycle, askingParentIds } = useInboxEnvironment();
+  // A waiting child outranks the wake time or parked age, as the old badge did.
+  const descendantAsks = askingParentIds.has(thread.id);
+  const { onNavigate, settleThread, snoozeThread } = useInboxActions();
   // Another plugin's running status keeps the thread where it is.
   const canShelve = !useRowStatusRuns(thread.id);
   const projectName = projectNameById.get(thread.projectId) ?? null;
@@ -97,18 +86,6 @@ export const SlimRow = memo(function SlimRow({
           onOpen={onNavigate}
           trailing={
             <>
-              {childThreads.length > 0 ? (
-                // Positioned, so the chip sits above the row's full-bleed link.
-                <span className="pointer-events-none relative flex shrink-0 items-center">
-                  <ChildThreadBadge
-                    threads={childThreads}
-                    childrenByParent={childrenByParentId}
-                    expanded={childrenExpanded}
-                    controls={childListId}
-                    onToggle={() => toggleChildExpansion(thread.id)}
-                  />
-                </span>
-              ) : null}
               {/* Size to the label so the port icon stays beside it. Keep enough
               room for the restore button, which replaces the label on hover.
               On touch devices, show both side by side. */}
@@ -117,7 +94,9 @@ export const SlimRow = memo(function SlimRow({
               ) : (
                 <span className="pointer-events-none relative flex min-w-5 shrink-0 items-center justify-end tabular-nums text-2xs text-muted-foreground/60 [@media(hover:none)]:gap-2">
                   <span className="flex items-center transition-opacity duration-150 ease-out [@media(hover:hover)]:group-hover/slim:opacity-0 motion-reduce:transition-none">
-                    {shelf === "parked" && parkedAt != null ? (
+                    {descendantAsks ? (
+                      <StatusOrTime thread={thread} now={now} />
+                    ) : shelf === "parked" && parkedAt != null ? (
                       `Waiting ${Math.max(0, Math.floor((now - parkedAt) / 86_400_000))}d`
                     ) : shelf === "snoozed" && wakeAt !== null ? (
                       snoozeWakeLabel(wakeAt, now)
@@ -160,15 +139,6 @@ export const SlimRow = memo(function SlimRow({
             </>
           }
         />
-        {showChildren ? (
-          <ChildThreadList
-            id={childListId}
-            threads={childThreads}
-            expanded={childrenExpanded}
-            showRunningChildrenWhenCollapsed={false}
-            parentProjectId={thread.projectId}
-          />
-        ) : null}
       </li>
     </RowContextMenu>
   );

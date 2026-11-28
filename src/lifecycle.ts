@@ -190,11 +190,6 @@ export function sidebarThreadSignals(thread: PluginSidebarThread): ThreadActivit
   };
 }
 
-/** Whether a sidebar thread is idle enough for archive and parking actions. */
-export function canParkThread(thread: PluginSidebarThread): boolean {
-  return canPark(sidebarThreadSignals(thread));
-}
-
 /**
  * Which shelf a thread belongs on right now.
  *

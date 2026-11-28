@@ -10,12 +10,14 @@ import {
   visibleInboxThreads,
 } from "./inbox";
 import { activeRepresentativeThreadId } from "./inbox-layout";
-import { threadNeedsAttention, threadsWithAskingDescendants } from "./child-status";
+import { threadNeedsAttention } from "./child-status";
 import { isWorkingTree } from "./working-tree";
 import { useWorkingForDisplay } from "./StatusSlot";
 
 interface InboxShelfThreadsOptions {
   activeThreadId: string | null;
+  /** Threads with a descendant waiting on the user. */
+  askingParentIds: ReadonlySet<string>;
   childrenByParentId: ReadonlyMap<string, readonly PluginSidebarThread[]>;
   lifecycle: LifecycleApi;
   renamingShelfLocks: ReadonlyMap<string, "active" | "working">;
@@ -26,6 +28,7 @@ interface InboxShelfThreadsOptions {
 
 export function useInboxShelfThreads({
   activeThreadId,
+  askingParentIds,
   childrenByParentId,
   lifecycle,
   renamingShelfLocks,
@@ -37,8 +40,8 @@ export function useInboxShelfThreads({
   return useMemo(() => {
     const allVisible = visibleInboxThreads(threads);
     const scoped = filterByProjects(allVisible, scope);
-    // Children are listed inside their parent's row instead of the flat list;
-    // an orphan whose parent is not on screen stays here.
+    // A child has no row while its parent is on screen: the parent's row
+    // stands for it. An orphan whose parent is not on screen stays here.
     const visible = hideChildrenOfVisibleParents(scoped);
     const active: typeof visible = [];
     const onParkedShelf: typeof visible = [];
@@ -52,9 +55,8 @@ export function useInboxShelfThreads({
       else active.push(thread);
     }
     const split = partitionPinned(active);
-    // A child's question shows only inside its parent's tree, so the tree
-    // answers for it in Active, as it would for the parent's own question.
-    const askingParentIds = threadsWithAskingDescendants(threads);
+    // A child's question has no row of its own, so the tree answers for it
+    // in Active, as it would for the parent's own question.
     const activeUnpinned: typeof split.inbox = [];
     const working: typeof split.inbox = [];
     for (const thread of split.inbox) {
@@ -102,6 +104,7 @@ export function useInboxShelfThreads({
     };
   }, [
     activeThreadId,
+    askingParentIds,
     childrenByParentId,
     isWorking,
     lifecycle,

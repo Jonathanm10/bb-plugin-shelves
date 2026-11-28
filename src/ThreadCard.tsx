@@ -3,7 +3,6 @@ import { CompactRow } from "./CompactRow";
 import { WokeMarker } from "./WokeMarker";
 import { ShortcutHint, useSidebarThreadSplit, useThreadActions } from "./bb-sdk";
 import {
-  useId,
   useLayoutEffect,
   useEffect,
   useRef,
@@ -12,7 +11,6 @@ import {
   type PointerEventHandler,
 } from "react";
 import { useSidebarThreadShortcut, type PluginSidebarThread } from "@get-bb/plugin-sdk/app";
-import { ChildThreadBadge, ChildThreadList } from "./ChildThreadList";
 import { Icon } from "./components/Icon";
 import { Tooltip } from "./components/Tooltip";
 import { ThreadDetailsTooltip } from "./ThreadDetailsTooltip";
@@ -30,7 +28,6 @@ import { isWorkingTree } from "./working-tree";
 import { ProjectFavicon, ProjectStripe } from "./ProjectFavicon";
 import { useProjectColor } from "./ProjectColors";
 import { useInboxEnvironment, useInboxActions, useInboxActivity } from "./InboxContext";
-import { DEFAULT_SIDEBAR_SETTINGS } from "./sidebar-settings";
 import { useRowStatusRuns } from "./useLifecycle";
 import { projectIconUrl as iconUrl } from "./project-icons";
 
@@ -55,7 +52,6 @@ export function ThreadCard({
   canPark,
   canSnooze,
   childThreads,
-  childrenExpanded,
   reorder,
   compactWhenWorking = false,
   compactAlways = false,
@@ -71,8 +67,8 @@ export function ThreadCard({
   /** False while the thread is working or blocked on the user. */
   canPark: boolean;
   canSnooze: boolean;
+  /** Decides, with their descendants, whether the tree counts as working. */
   childThreads: readonly PluginSidebarThread[];
-  childrenExpanded: boolean;
   reorder?: ThreadReorderControls;
   /** Experimental: show threads with live work as a single line. */
   compactWhenWorking?: boolean;
@@ -81,24 +77,15 @@ export function ThreadCard({
   onRenamingChange?: (editing: boolean) => void;
 }) {
   const [pin] = useThreadActions(thread, { keys: ["bb--core/pin"] });
-  const {
-    providerById,
-    projectNameById,
-    snoozePresets,
-    childrenByParentId: childrenByParent,
-    sidebarSettings,
-  } = useInboxEnvironment();
-  const { onNavigate, settleThread, snoozeThread, acknowledgeWake, toggleChildExpansion } = useInboxActions();
+  const { providerById, projectNameById, snoozePresets, childrenByParentId: childrenByParent } = useInboxEnvironment();
+  const { onNavigate, settleThread, snoozeThread, acknowledgeWake } = useInboxActions();
   const { now } = useInboxActivity();
   const provider = providerById.get(thread.providerId) ?? null;
   const projectName = projectNameById.get(thread.projectId) ?? null;
   const projectIconUrl = iconUrl(thread.projectId);
-  const showRunningChildrenWhenCollapsed =
-    sidebarSettings?.showRunningChildrenWhenCollapsed ?? DEFAULT_SIDEBAR_SETTINGS.showRunningChildrenWhenCollapsed;
   const onSettle = () => settleThread(thread);
   const onSnooze = (until: number) => snoozeThread(thread, until);
   const onAcknowledgeWake = () => acknowledgeWake(thread.id);
-  const onToggleChildren = () => toggleChildExpansion(thread.id);
   const shortcut = useSidebarThreadShortcut(thread.id);
   const { splitProps, layout } = useSidebarThreadSplit(thread.id);
   const rowRef = useRef<HTMLLIElement>(null);
@@ -122,33 +109,18 @@ export function ThreadCard({
       const focused = document.activeElement;
       if (!(focused instanceof HTMLElement) || !rowRef.current?.contains(focused)) return;
       const sidebar = rowRef.current.closest<HTMLElement>("[data-shelves-root]");
-      const childId = focused.getAttribute("data-child-thread-id");
-      const control = focused.getAttribute("data-thread-control");
-      // Moving a row between shelf trees unmounts its focused control.
+      // Moving a row between shelf trees unmounts its focused link.
       queueMicrotask(() => {
         if (!sidebar?.isConnected || document.activeElement !== document.body) return;
-        const replacement = [...sidebar.querySelectorAll<HTMLAnchorElement>("a[data-sidebar-thread-id]")].find(
-          (link) => link.dataset.sidebarThreadId === thread.id,
-        );
-        const row = replacement?.closest("li");
-        const child =
-          childId &&
-          [...(row?.querySelectorAll<HTMLElement>("[data-child-thread-id]") ?? [])].find(
-            (item) => item.dataset.childThreadId === childId,
-          );
-        const matchingControl =
-          control &&
-          [...(row?.querySelectorAll<HTMLElement>("[data-thread-control]") ?? [])].find(
-            (item) => item.dataset.threadControl === control,
-          );
-        (child || matchingControl || replacement)?.focus();
+        [...sidebar.querySelectorAll<HTMLAnchorElement>("a[data-sidebar-thread-id]")]
+          .find((link) => link.dataset.sidebarThreadId === thread.id)
+          ?.focus();
       });
     };
   }, [thread.id]);
   const compactAtRenameStart = useRef(false);
   const [isSnoozeOpen, setIsSnoozeOpen] = useState(false);
   const holdParkActions = isSnoozeOpen;
-  const childListId = useId();
   // Keep busy trees compact until a failure, question, or wake needs attention.
   const working = useWorkingForDisplay();
   const naturalCompact =
@@ -161,8 +133,6 @@ export function ThreadCard({
     setIsRenaming(editing);
     onRenamingChange?.(editing);
   };
-  // Collapsed cards leave their child rows behind the expansion badge.
-  const showChildrenWhenCollapsed = showRunningChildrenWhenCollapsed && !compact;
   const emphasis = isWoke ? "woke" : thread.isUnread ? "unread" : thread.indicator === "none" ? "read-idle" : "active";
   const rowRuns = useRowStatusRuns(thread.id);
   const canShelve = !rowRuns && canPark;
@@ -272,15 +242,6 @@ export function ThreadCard({
               }}
               trailing={
                 <span className="pointer-events-none relative flex shrink-0 items-center gap-1.5">
-                  {childThreads.length > 0 ? (
-                    <ChildThreadBadge
-                      threads={childThreads}
-                      childrenByParent={childrenByParent}
-                      expanded={childrenExpanded}
-                      controls={childListId}
-                      onToggle={onToggleChildren}
-                    />
-                  ) : null}
                   {shortcut ? (
                     <ShortcutHint shortcut={shortcut} />
                   ) : (
@@ -456,15 +417,6 @@ export function ThreadCard({
                     "pointer-events-none relative col-start-2 flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground",
                   )}
                 >
-                  {childThreads.length > 0 ? (
-                    <ChildThreadBadge
-                      threads={childThreads}
-                      childrenByParent={childrenByParent}
-                      expanded={childrenExpanded}
-                      controls={childListId}
-                      onToggle={onToggleChildren}
-                    />
-                  ) : null}
                   {thread.activity.workflows > 0 ? (
                     <ActivityCount label="workflows" count={thread.activity.workflows} />
                   ) : null}
@@ -477,15 +429,6 @@ export function ThreadCard({
               </div>
             </div>
           )}
-          {childThreads.length > 0 ? (
-            <ChildThreadList
-              id={childListId}
-              threads={childThreads}
-              expanded={childrenExpanded}
-              showRunningChildrenWhenCollapsed={showChildrenWhenCollapsed}
-              parentProjectId={thread.projectId}
-            />
-          ) : null}
         </div>
       </li>
     </RowContextMenu>

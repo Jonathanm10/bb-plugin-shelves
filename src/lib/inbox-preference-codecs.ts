@@ -1,7 +1,6 @@
 import { isActiveSortMode } from "../inbox-layout";
 import type { ActiveSortMode } from "../inbox-layout";
 import type { ShelfExpansionState } from "../ThreadInboxView";
-import { MAX_CHILD_EXPANSION, pruneChildExpansion } from "./safe-storage";
 import { readStorageRaw } from "./storage-codec";
 import { STORAGE_KEYS } from "./storage-keys";
 import type { PreferenceCodec } from "./use-persisted-preference";
@@ -47,19 +46,6 @@ export const projectCollapseCodec: PreferenceCodec<Set<string>> = {
     return Array.isArray(parsed) ? new Set(parsed.filter((value): value is string => typeof value === "string")) : null;
   },
   encode: (value) => JSON.stringify([...value]),
-};
-
-export const childExpansionCodec: PreferenceCodec<Set<string>> = {
-  ...projectCollapseCodec,
-  decode: (stored) => {
-    if (!stored) return null;
-    const parsed: unknown = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return null;
-    const ids = parsed.filter((value): value is string => typeof value === "string");
-    // Trim before deduplication, matching the older stored-array reader.
-    return new Set(ids.length > MAX_CHILD_EXPANSION ? ids.slice(-MAX_CHILD_EXPANSION) : ids);
-  },
-  prune: (value) => new Set(pruneChildExpansion([...value])),
 };
 
 const DEFAULT_SHELF_EXPANSION: ShelfExpansionState = {

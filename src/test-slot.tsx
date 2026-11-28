@@ -146,7 +146,6 @@ export function renderSlot<Props extends object>(
         ...DEFAULT_SIDEBAR_SETTINGS,
         threadDisplay: "full",
         dockShelves: false,
-        showRunningChildrenWhenCollapsed: true,
         workingShelf: false,
         inactiveThreadsEnabled: false,
       }),

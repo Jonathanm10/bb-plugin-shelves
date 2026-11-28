@@ -1,22 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { PluginSidebarThread } from "@get-bb/plugin-sdk/app";
-import {
-  childStatusKind,
-  childStatusPhrase,
-  childStatusSummary,
-  childSubtree,
-  threadsWithAskingDescendants,
-} from "./child-status";
+import { childStatusKind, childSubtree, threadsWithAskingDescendants } from "./child-status";
 import { sidebarThread as thread } from "./test-fixtures";
-import { isThreadWorkingForDisplay } from "./working-tree";
 
-const working = (candidate: PluginSidebarThread) => isThreadWorkingForDisplay(candidate, null);
-const kind = (candidate: PluginSidebarThread) => childStatusKind(candidate, working);
+const kind = (candidate: PluginSidebarThread) => childStatusKind(candidate);
 
 describe("childStatusKind", () => {
-  it("ranks failure over a raised hand over done over working", () => {
-    expect(kind(thread({ indicator: "unread-error", hasPendingInteraction: true }))).toBe("failed");
-    expect(kind(thread({ queuedWork: "failed", hasPendingInteraction: true }))).toBe("failed");
+  it("ranks a raised hand over failure over done, and has no word for live work", () => {
+    expect(kind(thread({ indicator: "unread-error", hasPendingInteraction: true }))).toBe("needs-you");
+    expect(kind(thread({ queuedWork: "failed", hasPendingInteraction: true }))).toBe("needs-you");
+    expect(kind(thread({ indicator: "unread-error" }))).toBe("failed");
     expect(kind(thread({ hasPendingInteraction: true }))).toBe("needs-you");
     expect(kind(thread({ indicator: "waiting-for-input" }))).toBe("needs-you");
     expect(kind(thread({ indicator: "unread-success" }))).toBe("done");
@@ -27,38 +20,9 @@ describe("childStatusKind", () => {
           activity: { workflows: 0, backgroundAgents: 0, backgroundCommands: 0, planMode: 1 },
         }),
       ),
-    ).toBe("working");
+    ).toBeNull();
     expect(kind(thread({ indicator: "draft" }))).toBeNull();
     expect(kind(thread())).toBeNull();
-  });
-});
-
-describe("childStatusSummary", () => {
-  it("counts each kind, skips archived rows, and picks the most urgent", () => {
-    const summary = childStatusSummary(
-      [
-        thread({ id: "a", indicator: "runtime" }),
-        thread({ id: "b", indicator: "runtime", isArchived: true }),
-        thread({ id: "c", indicator: "unread-success" }),
-        thread({ id: "d", hasPendingInteraction: true }),
-        thread({ id: "e" }),
-      ],
-      working,
-    );
-    expect(summary).toEqual({
-      failed: 0,
-      needsYou: 1,
-      done: 1,
-      working: 1,
-      dominant: "needs-you",
-    });
-    expect(childStatusPhrase(summary)).toBe(", 1 need you, 1 done, 1 working");
-  });
-
-  it("has no dominant kind and an empty phrase for idle children", () => {
-    const summary = childStatusSummary([thread({ id: "a" })], working);
-    expect(summary.dominant).toBeNull();
-    expect(childStatusPhrase(summary)).toBe("");
   });
 });
 
@@ -74,15 +38,10 @@ describe("childSubtree", () => {
 });
 
 describe("full child subtree", () => {
-  it.each([
-    ["waiting-for-input", "needs-you"],
-    ["unread-error", "failed"],
-    ["unread-success", "done"],
-    ["runtime", "working"],
-  ] as const)("rolls up fourth-level %s", (indicator, dominant) => {
+  it("descends past the grandchildren", () => {
     const c = thread({ id: "c" });
     const g = thread({ id: "g", parentThreadId: "c" });
-    const gg = thread({ id: "gg", parentThreadId: "g", indicator });
+    const gg = thread({ id: "gg", parentThreadId: "g" });
     const subtree = childSubtree(
       [c],
       new Map([
@@ -91,7 +50,6 @@ describe("full child subtree", () => {
       ]),
     );
     expect(subtree.map((row) => row.id)).toEqual(["c", "g", "gg"]);
-    expect(childStatusSummary(subtree, working).dominant).toBe(dominant);
   });
 
   it("stops archived branches and visits cyclic/duplicate DTOs once in sibling order", () => {

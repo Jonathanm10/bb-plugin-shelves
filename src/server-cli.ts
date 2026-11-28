@@ -80,8 +80,8 @@ export function createServerCli(lifecycle: ReturnType<typeof createServerLifecyc
    */
   const loadShelves = async (now = Date.now()) => {
     const threads = await loadPolicyThreads();
-    // A child's question shows inside its parent's row, so it counts as the
-    // parent's own, as it does in the sidebar.
+    // A child has no row of its own, so its question counts as its parent's,
+    // as it does in the sidebar.
     const asking = ancestorsOfAskingThreads(threads, (thread) => thread.hasPendingInteraction);
     const placed = placeOnRowShelves(threads, (thread) => {
       const row = readOne(thread.id) ?? undefined;

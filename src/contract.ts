@@ -46,7 +46,6 @@ export const sidebarSettingsSchema = z
       }),
     inactiveThreadsEnabled: z.boolean(),
     inactiveAfterHours: z.number().int().min(MIN_INACTIVE_AFTER_HOURS).max(MAX_INACTIVE_AFTER_HOURS),
-    showRunningChildrenWhenCollapsed: z.boolean(),
     autoSettleInactive: z.boolean(),
     autoSettleAfterDays: z.number().int().min(MIN_AUTO_SETTLE_AFTER_DAYS).max(MAX_AUTO_SETTLE_AFTER_DAYS),
     autoSettleOnMerge: z.boolean(),
@@ -95,8 +94,9 @@ export const threadInboxRpcContract = defineRpcContract({
     output: sidebarSettingsSchema,
   },
   updateSidebarSettings: {
-    // Save only edited fields. Full payloads from older clients remain valid.
-    input: sidebarSettingsSchema.partial(),
+    // Save only edited fields. Full payloads from older clients remain valid;
+    // a stale tab may still send the removed attention setting, which is dropped.
+    input: sidebarSettingsSchema.partial().extend({ showRunningChildrenWhenCollapsed: z.boolean().optional() }),
     output: sidebarSettingsSchema,
   },
   listLifecycle: {

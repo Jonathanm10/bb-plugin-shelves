@@ -2,16 +2,7 @@
 import { expect, it, vi } from "vitest";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderSlot } from "./test-slot";
-import {
-  inbox,
-  defaultSidebarSettings,
-  thread,
-  defaultProviders,
-  listProps,
-  render,
-  loadInboxApp,
-  pinnedOrderResponse,
-} from "./test-inbox";
+import { inbox, defaultSidebarSettings, thread, defaultProviders, listProps, render, loadInboxApp } from "./test-inbox";
 
 vi.mock("sonner", async () => (await import("./test-inbox")).sonnerMock());
 
@@ -97,56 +88,6 @@ it("binds hover subthread sources only to their open buttons", async () => {
   expect(rendered.linkCalls).toEqual([]);
   expect(rendered.sdkCalls).toEqual([]);
   expect(rendered.threadActionCalls).toEqual([]);
-});
-it("binds collapsed-visible sidebar descendants without enabling parent reorder", () => {
-  const threads = [
-    thread({ id: "parent", title: "Parent", isPinned: true }),
-    thread({ id: "child", title: "Child", parentThreadId: "parent", indicator: "runtime" }),
-    thread({ id: "grandchild", title: "Grandchild", parentThreadId: "child", indicator: "runtime" }),
-  ];
-  const before = structuredClone(threads);
-  const mutations: string[] = [];
-  const rendered = renderSlot(inbox, listProps, {
-    sidebarThreads: { status: "ready", threads, projects: [] },
-    rpc: {
-      listLifecycle: () => ({ rows: [] }),
-      reorderInbox: () => {
-        mutations.push("reorderInbox");
-        return null;
-      },
-      setThreadParent: () => {
-        mutations.push("setThreadParent");
-        return null;
-      },
-    },
-    sdk: {
-      threads: {
-        reorderPinned: async () => {
-          mutations.push("reorderPinned");
-          return pinnedOrderResponse([]);
-        },
-      },
-    },
-  });
-  for (const [relation, title, id] of [
-    ["child", "Child", "child"],
-    ["grandchild", "Grandchild", "grandchild"],
-  ]) {
-    const source = screen.getByRole("link", { name: new RegExp(`^Open ${relation} thread: ${title}`) });
-    expect(source.draggable).toBe(false);
-    expect(source.closest("[data-sidebar-thread-shortcut-target]")).toBeNull();
-    fireEvent.pointerDown(source, { button: 0, clientX: 20, clientY: 50, pointerId: 1 });
-    fireEvent.pointerMove(document, { clientX: 20, clientY: 100, pointerId: 1 });
-    fireEvent.pointerUp(document, { clientX: 20, clientY: 100, pointerId: 1 });
-    expect(rendered.splitSourceCalls.at(-1)).toEqual({ threadId: id });
-  }
-  expect(rendered.splitSourceCalls).toHaveLength(2);
-  expect(rendered.navigateCalls).toEqual([]);
-  expect(rendered.linkCalls).toEqual([]);
-  expect(rendered.sdkCalls).toEqual([]);
-  expect(rendered.threadActionCalls).toEqual([]);
-  expect(mutations).toEqual([]);
-  expect(threads).toEqual(before);
 });
 it("orders hover card subthreads by the saved child sort", async () => {
   renderSlot(inbox, listProps, {

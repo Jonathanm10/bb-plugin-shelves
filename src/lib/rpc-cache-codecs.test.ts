@@ -4,15 +4,17 @@ import { decodeInboxOrder } from "./inbox-order-codec";
 import { decodeLifecycleRows } from "./lifecycle-cache-codec";
 import { decodeSettingsCache } from "./settings-cache-codec";
 
-const oldSettings = {
+// The fields the oldest accepted cache carried that the reader still requires.
+const required = {
   snoozePresets: "1h",
   inactiveThreadsEnabled: false,
   inactiveAfterHours: 12,
-  showRunningChildrenWhenCollapsed: false,
   autoSettleInactive: false,
   autoSettleAfterDays: 7,
   autoSettleOnMerge: false,
 };
+// That cache also held a setting since removed; it must still decode.
+const oldSettings = { ...required, showRunningChildrenWhenCollapsed: false };
 const row = {
   threadId: "a",
   parkedAt: 10,
@@ -29,10 +31,11 @@ describe("settings cache codec", () => {
       DEFAULT_SIDEBAR_SETTINGS,
     );
   });
-  it("fills newer settings in the older accepted shape", () => {
+  it("fills newer settings in the older accepted shape and drops the removed one", () => {
+    expect(decodeSettingsCache(oldSettings)).not.toHaveProperty("showRunningChildrenWhenCollapsed");
     expect(decodeSettingsCache(oldSettings)).toEqual({
       ...DEFAULT_SIDEBAR_SETTINGS,
-      ...oldSettings,
+      ...required,
       threadDisplay: "full",
       compactWorkingThreads: false,
       workingShelf: false,
@@ -41,7 +44,7 @@ describe("settings cache codec", () => {
   });
   it("rejects missing and wrongly typed required fields", () => {
     for (const input of [null, undefined, {}, [], "settings"]) expect(decodeSettingsCache(input)).toBeNull();
-    for (const key of Object.keys(oldSettings)) {
+    for (const key of Object.keys(required)) {
       expect(decodeSettingsCache({ ...oldSettings, [key]: null })).toBeNull();
       expect(decodeSettingsCache({ ...oldSettings, [key]: undefined })).toBeNull();
     }
@@ -50,7 +53,7 @@ describe("settings cache codec", () => {
     // The old reader accepted numbers without range or finite checks.
     expect(decodeSettingsCache({ ...oldSettings, inactiveAfterHours: -1, autoSettleAfterDays: Infinity })).toEqual({
       ...DEFAULT_SIDEBAR_SETTINGS,
-      ...oldSettings,
+      ...required,
       threadDisplay: "full",
       compactWorkingThreads: false,
       workingShelf: false,
@@ -70,7 +73,7 @@ describe("settings cache codec", () => {
       }),
     ).toEqual({
       ...DEFAULT_SIDEBAR_SETTINGS,
-      ...oldSettings,
+      ...required,
       threadDisplay: "full",
       compactWorkingThreads: false,
       workingShelf: false,
@@ -80,7 +83,7 @@ describe("settings cache codec", () => {
   it("retains the icon-only project preference", () => {
     expect(decodeSettingsCache({ ...oldSettings, compactProjectIconOnly: true })).toEqual({
       ...DEFAULT_SIDEBAR_SETTINGS,
-      ...oldSettings,
+      ...required,
       threadDisplay: "full",
       compactWorkingThreads: false,
       workingShelf: false,

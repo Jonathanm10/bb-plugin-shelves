@@ -81,7 +81,6 @@ export async function createServerSettings(ctx: ServerContext) {
         "snoozePresets",
         "inactiveThreadsEnabled",
         "inactiveAfterHours",
-        "showRunningChildrenWhenCollapsed",
         "autoSettleInactive",
         "autoSettleAfterDays",
         "autoSettleOnMerge",
@@ -99,10 +98,6 @@ export async function createServerSettings(ctx: ServerContext) {
           typeof values.inactiveAfterHours === "string"
             ? Number(values.inactiveAfterHours)
             : DEFAULT_SIDEBAR_SETTINGS.inactiveAfterHours,
-        showRunningChildrenWhenCollapsed:
-          typeof values.showRunningChildrenWhenCollapsed === "boolean"
-            ? values.showRunningChildrenWhenCollapsed
-            : DEFAULT_SIDEBAR_SETTINGS.showRunningChildrenWhenCollapsed,
         autoSettleInactive:
           typeof values.autoSettleInactive === "boolean"
             ? values.autoSettleInactive
