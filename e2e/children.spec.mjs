@@ -89,5 +89,9 @@ test("a parent's Agents button opens its children in the side panel", async ({ p
   // A modifier click opens the child in the main view instead.
   await page.getByRole("button", { name: "Show agents panel", exact: true }).click();
   await list.getByRole("link", { name: new RegExp(second.title) }).click({ modifiers: ["ControlOrMeta"] });
-  await expect(page).toHaveURL(new RegExp(second.id));
+  // The main view itself, not a split pane, whose URL also names the child.
+  await expect.poll(() => new URL(page.url()).pathname).toMatch(new RegExp(`/threads/${second.id}$`));
+  await expect(page.getByRole("button", { name: `Back to parent: ${parent.title}`, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close pane", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: "e2e-artifacts/screenshots/agent-main-view.png" });
 });

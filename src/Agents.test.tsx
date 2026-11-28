@@ -129,8 +129,14 @@ describe("Agents tab", () => {
       options(threads, { experimental_panel: { openTab } }),
     );
     fireEvent.click(screen.getByRole("link", { name: "Open subthread: Older child" }), { metaKey: true });
+    fireEvent.click(screen.getByRole("link", { name: "Open subthread: Newer child" }), { ctrlKey: true });
     expect(openTab).not.toHaveBeenCalled();
-    expect(rendered.linkCalls).toEqual([{ href: older.href, split: true }]);
+    // Not bb's split pane, which its link routing gives a modifier click.
+    expect(rendered.linkCalls).toEqual([]);
+    expect(rendered.navigateCalls).toEqual([
+      expect.objectContaining({ threadId: "thr_older" }),
+      expect.objectContaining({ threadId: "thr_newer" }),
+    ]);
   });
 
   it("falls back to the main view when bb declines the panel tab", () => {

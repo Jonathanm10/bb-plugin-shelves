@@ -5,6 +5,7 @@
 import { useMemo, type MouseEvent } from "react";
 import {
   ThreadChat,
+  useBbNavigate,
   type ExperimentalPanelController,
   type ExperimentalThreadTabProps,
   type JsonValue,
@@ -57,6 +58,7 @@ export function AgentsTab({ threadId }: ExperimentalThreadTabProps) {
   const { threads } = useSidebarThreads();
   const { sort } = useChildThreadDisplayValue(useSidebarSettings());
   const panel = useAppPanel();
+  const navigate = useBbNavigate();
   const subthreads = subthreadsOf(threads, threadId, sort);
   const askingParentIds = useMemo(() => threadsWithAskingDescendants(threads), [threads]);
 
@@ -65,8 +67,14 @@ export function AgentsTab({ threadId }: ExperimentalThreadTabProps) {
   }
 
   function openInPanel(event: MouseEvent<HTMLAnchorElement>, thread: PluginSidebarThread) {
-    // A modifier click keeps the link's own routing: the main view, as in T3 Code.
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (event.button !== 0 || event.shiftKey || event.altKey) return;
+    // Cmd or Ctrl-click opens the main view, as in T3 Code. bb's link routing
+    // would open a split pane for it instead.
+    if (event.metaKey || event.ctrlKey) {
+      event.preventDefault();
+      navigate.toThread(thread.id);
+      return;
+    }
     if (openAgentTab(panel, thread)) event.preventDefault();
   }
 
