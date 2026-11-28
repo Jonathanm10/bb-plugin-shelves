@@ -1,0 +1,167 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { loadPluginApp, type RenderSlotOptions } from "@get-bb/plugin-sdk/testing/app";
+import type {
+  ExperimentalPanelController,
+  ExperimentalThreadTabProps,
+  PluginSidebarThread,
+  PluginThreadActionItemInput,
+} from "@get-bb/plugin-sdk/app";
+import { renderSlot } from "./test-slot";
+import { sidebarThread as thread } from "./test-fixtures";
+import { AGENT_TAB, AGENTS_TAB, AgentTab, AgentsTab, subthreadCounts, useHasSubthreads } from "./Agents";
+
+const app = await loadPluginApp(() => import("../app"));
+const agentsTab = app.tabs.find((tab) => tab.id === "agents")!;
+const agentTab = app.tabs.find((tab) => tab.id === "agent")!;
+const headerAction = app.threadActions.find((action) => action.id === "agents")!;
+
+const parent = thread({ id: "thr_parent", title: "Parent" });
+const child = (id: string, title: string, at: number) =>
+  thread({
+    id,
+    title,
+    parentThreadId: "thr_parent",
+    createdAt: at,
+    updatedAt: at,
+    href: `/projects/proj_1/threads/${id}`,
+  });
+const older = child("thr_older", "Older child", 1);
+const newer = child("thr_newer", "Newer child", 2);
+const archived = thread({ id: "thr_gone", title: "Archived child", parentThreadId: "thr_parent", isArchived: true });
+const threads = [parent, older, newer, archived];
+
+const tabProps: ExperimentalThreadTabProps = { threadId: "thr_parent", environment: null };
+
+function options(list: PluginSidebarThread[], extra: RenderSlotOptions = {}): RenderSlotOptions {
+  return {
+    ...extra,
+    sidebarThreads: {
+      status: "ready",
+      threads: list,
+      projects: [{ id: "proj_1", name: "bb", isPersonal: false, href: "", settingsHref: "" }],
+    },
+  };
+}
+
+function headerItem(target: PluginSidebarThread, panel: Partial<ExperimentalPanelController> = {}) {
+  return headerAction.item({
+    thread: target,
+    data: subthreadCounts(threads),
+    experimental_panel: panel,
+  } as unknown as PluginThreadActionItemInput<unknown>);
+}
+
+afterEach(cleanup);
+
+describe("Agents header button", () => {
+  it("shows on the open thread's header only", () => {
+    expect(headerAction.placement).toBe("header");
+  });
+
+  it("counts a parent's unarchived subthreads", () => {
+    expect(headerItem(parent)?.label).toBe("Agents · 2");
+  });
+
+  it("is absent on a thread without subthreads", () => {
+    expect(headerItem(older)).toBeNull();
+  });
+
+  it("toggles the Agents tab in the side panel", () => {
+    const toggleTab = vi.fn(() => true);
+    void headerItem(parent, { toggleTab })?.run({ requestRename: () => undefined });
+    expect(toggleTab).toHaveBeenCalledWith({ tab: AGENTS_TAB });
+  });
+});
+
+describe("Agents tabs", () => {
+  function Visible(props: ExperimentalThreadTabProps) {
+    return <span>{useHasSubthreads(props) ? "visible" : "hidden"}</span>;
+  }
+
+  it("show on a thread with subthreads", () => {
+    expect(agentsTab.useVisible).toBe(useHasSubthreads);
+    expect(agentTab.useVisible).toBe(useHasSubthreads);
+    renderSlot({ component: Visible }, tabProps, options(threads));
+    expect(screen.getByText("visible")).toBeTruthy();
+  });
+
+  it("hide on a thread whose only subthread is archived", () => {
+    renderSlot({ component: Visible }, tabProps, options([parent, archived]));
+    expect(screen.getByText("hidden")).toBeTruthy();
+  });
+});
+
+describe("Agents tab", () => {
+  it("is the registered fixed tab", () => {
+    expect(agentsTab.component).toBe(AgentsTab);
+    expect(agentTab.component).toBe(AgentTab);
+  });
+
+  it("lists the unarchived subthreads in the saved child order, oldest first by default", () => {
+    renderSlot({ component: AgentsTab }, tabProps, options(threads));
+    const list = screen.getByRole("list", { name: "Agents" });
+    expect(
+      within(list)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("aria-label")),
+    ).toEqual(["Open subthread: Older child", "Open subthread: Newer child"]);
+  });
+
+  it("opens a clicked subthread in a side panel tab of its own", () => {
+    const openTab = vi.fn(() => true);
+    const rendered = renderSlot(
+      { component: AgentsTab },
+      tabProps,
+      options(threads, { experimental_panel: { openTab } }),
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Open subthread: Older child" }));
+    expect(openTab).toHaveBeenCalledWith({ tab: AGENT_TAB, params: { threadId: "thr_older" }, title: "Older child" });
+    expect(rendered.linkCalls).toEqual([]);
+  });
+
+  it("opens a modifier-clicked subthread in the main view", () => {
+    const openTab = vi.fn(() => true);
+    const rendered = renderSlot(
+      { component: AgentsTab },
+      tabProps,
+      options(threads, { experimental_panel: { openTab } }),
+    );
+    fireEvent.click(screen.getByRole("link", { name: "Open subthread: Older child" }), { metaKey: true });
+    expect(openTab).not.toHaveBeenCalled();
+    expect(rendered.linkCalls).toEqual([{ href: older.href, split: true }]);
+  });
+
+  it("falls back to the main view when bb declines the panel tab", () => {
+    const rendered = renderSlot({ component: AgentsTab }, tabProps, options(threads));
+    fireEvent.click(screen.getByRole("link", { name: "Open subthread: Older child" }));
+    expect(rendered.linkCalls).toEqual([{ href: older.href, split: false }]);
+  });
+
+  it("says so when every subthread is archived", () => {
+    renderSlot({ component: AgentsTab }, tabProps, options([parent, archived]));
+    expect(screen.getByText("No subthreads.")).toBeTruthy();
+  });
+});
+
+describe("Subthread tab", () => {
+  it("shows the subthread's conversation in the side panel presentation", () => {
+    renderSlot({ component: AgentTab }, { ...tabProps, params: { threadId: "thr_older" } }, options(threads));
+    const chat = screen.getByTestId("bb-thread-chat");
+    expect(chat.getAttribute("data-thread-id")).toBe("thr_older");
+    expect(chat.getAttribute("data-variant")).toBe("compact");
+  });
+
+  it("shows the list when opened without a subthread", () => {
+    renderSlot({ component: AgentTab }, { ...tabProps, params: null }, options(threads));
+    expect(screen.getByRole("list", { name: "Agents" })).toBeTruthy();
+  });
+
+  it("opens the Agents tab from the panel's launcher", () => {
+    const openTab = vi.fn(() => true);
+    const run = agentTab.run as (context: { experimental_panel: Partial<ExperimentalPanelController> }) => void;
+    run({ ...tabProps, experimental_panel: { openTab } });
+    expect(openTab).toHaveBeenCalledWith({ tab: AGENTS_TAB });
+  });
+});

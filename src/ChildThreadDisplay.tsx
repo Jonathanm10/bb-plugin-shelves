@@ -21,9 +21,7 @@ export function useChildThreadDisplayValue(settings: SidebarSettingsValues | nul
   return useMemo(() => ({ sort: { field, direction } }), [field, direction]);
 }
 
-export function compareChildThreads(
-  sort: ChildThreadSort,
-): (left: PluginSidebarThread, right: PluginSidebarThread) => number {
+function compareChildThreads(sort: ChildThreadSort): (left: PluginSidebarThread, right: PluginSidebarThread) => number {
   const key = sort.field === "activity" ? "updatedAt" : "createdAt";
   const sign = sort.direction === "descending" ? -1 : 1;
   return (left, right) =>
@@ -46,4 +44,15 @@ export function childThreadsByParent(
     siblings.sort(compareChildThreads(sort));
   }
   return result;
+}
+
+/** One thread's unarchived children, in the saved child sort. */
+export function subthreadsOf(
+  threads: readonly PluginSidebarThread[],
+  parentId: string,
+  sort: ChildThreadSort = childThreadSortOf(null),
+): PluginSidebarThread[] {
+  return threads
+    .filter((child) => !child.isArchived && child.parentThreadId === parentId && child.id !== parentId)
+    .sort(compareChildThreads(sort));
 }

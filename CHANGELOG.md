@@ -12,6 +12,7 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 
 ### Added
 
+- An open thread with subthreads gets an "Agents · N" button in its header, as T3 Code's Agents. It opens an Agents tab in bb's side panel that lists the subthreads; a click opens one there in a tab of its own, with its conversation and composer, and Cmd or Ctrl-click opens it in the main view.
 - Thread cards name the machine a thread runs on, matching T3 Code: the title gets its own line and the machine name leads the metadata line under it, with the pull request and provider glyph at its end. One-line rows (compact cards, Snoozed, Settled) and threads without a machine are unchanged.
 - The row's right-click menu shows thread actions that other plugins add, such as bb's thread notifications, each in the section of its group. bb's native thread list's Move to section stays out, because Shelves does not show those sections.
 

@@ -13,8 +13,8 @@ import { parentOf, threadDisplayTitle } from "./inbox";
 /**
  * The way back out of a child thread.
  *
- * The list draws a child inside its parent's row rather than as a row of its
- * own, so the child's page says nothing about where it hangs. This chip names
+ * The list gives a child no row of its own, so the child's page says nothing
+ * about where it hangs. This chip names
  * the parent and opens it. Its icon follows the child icon setting.
  */
 export function ParentChip({ threadId, isCompactViewport }: ThreadHeaderActionProps) {

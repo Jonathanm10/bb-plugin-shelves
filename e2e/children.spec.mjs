@@ -56,3 +56,38 @@ test("a parent row stands for its children and lights up while one is open", asy
     await expect(sidebar.getByRole("link", { name: new RegExp(title) })).toHaveCount(0);
   }
 });
+
+// As T3 Code's Agents: the open parent's header lists its children in bb's
+// side panel, and a child opens there in a tab of its own.
+test("a parent's Agents button opens its children in the side panel", async ({ page, request, family }) => {
+  await reset(request);
+  await open(page);
+  const { parent, children } = family;
+  for (const child of children) {
+    await (await menu(page, child.title)).getByRole("menuitem", { name: "Parent", exact: true }).hover();
+    await page.getByRole("menuitemradio", { name: parent.title, exact: true }).click();
+    await expect.poll(async () => (await cli(["thread", "get", child.id])).thread.parentThreadId).toBe(parent.id);
+  }
+  await link(page, parent.title).click();
+  await expect(page).toHaveURL(new RegExp(parent.id));
+
+  const agents = page.getByRole("button", { name: `Agents · ${children.length}`, exact: true });
+  await expect(agents).toBeVisible();
+  await page.screenshot({ path: "e2e-artifacts/screenshots/agents-header.png" });
+  await agents.click();
+  const list = page.getByRole("list", { name: "Agents", exact: true });
+  await expect(list).toBeVisible();
+  for (const { title } of children) await expect(list.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+  await page.screenshot({ path: "e2e-artifacts/screenshots/agents-tab.png" });
+
+  const [first, second] = children;
+  await list.getByRole("link", { name: new RegExp(first.title) }).click();
+  await expect(page).toHaveURL(new RegExp(parent.id));
+  await expect(page.getByRole("button", { name: first.title, exact: true, pressed: true })).toBeVisible();
+  await page.screenshot({ path: "e2e-artifacts/screenshots/agent-tab.png" });
+
+  // A modifier click opens the child in the main view instead.
+  await page.getByRole("button", { name: "Show agents panel", exact: true }).click();
+  await list.getByRole("link", { name: new RegExp(second.title) }).click({ modifiers: ["ControlOrMeta"] });
+  await expect(page).toHaveURL(new RegExp(second.id));
+});
