@@ -110,6 +110,16 @@ describe("Agents tabs", () => {
     expect(screen.getByText("visible")).toBeTruthy();
   });
 
+  it("stay when bb fails to count", async () => {
+    const count = vi.fn(async () => {
+      throw new Error("503");
+    });
+    renderSlot({ component: Visible }, tabProps, options([parent], { sdk: { threads: { count } } }));
+    await waitFor(() => expect(count).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.getByText("visible")).toBeTruthy();
+  });
+
   it("ask bb once however many tabs check the same thread", async () => {
     const count = vi.fn(async () => ({ total: 0 }));
     renderSlot(

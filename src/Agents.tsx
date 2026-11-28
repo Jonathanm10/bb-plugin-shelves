@@ -75,8 +75,9 @@ function useConfirmedNoSubthreads(threadId: string, check: boolean): boolean {
     let current = true;
     countSubthreads(sdk, threadId).then(
       (total) => current && setAnswer({ threadId, total }),
-      // A failed count would keep an empty tab forever; trust the list instead.
-      () => current && setAnswer({ threadId, total: 0 }),
+      // Only a successful zero hides the tabs: a failed count keeps them, and
+      // the Agents tab says "No subthreads." if the list has none.
+      () => undefined,
     );
     return () => {
       current = false;
