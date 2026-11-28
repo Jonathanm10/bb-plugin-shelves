@@ -9,7 +9,7 @@ import {
 import { StillThreadStatusGlyph } from "./StillThreadStatusGlyph";
 import { useCallback, useMemo } from "react";
 import { resolveThreadStatus } from "./bb-sdk";
-import { isKnownIndicator, unhandledIndicator, type ThreadWorking } from "./child-status";
+import { isKnownIndicator, unhandledIndicator, withDescendantQuestion, type ThreadWorking } from "./child-status";
 import { isThreadWorkingForDisplay } from "./working-tree";
 import { cn } from "./lib/utils";
 import { relativeTimeLabel } from "./relative-time";
@@ -142,16 +142,12 @@ export function threadWithDraft(thread: PluginSidebarThread, hasUnsubmittedDraft
 /**
  * The thread as its status reads it. A descendant waiting on the user has no
  * row of its own, so the listed row says "Needs you" for it exactly as for its
- * own question, the way T3 Code rolls a subagent's pending request up to its
- * listed ancestor. Display only, as the server does for `bb shelves list`;
- * shelf placement reads the same set itself.
+ * own question (withDescendantQuestion). The server does the same for
+ * `bb shelves list`; shelf placement and group dots read the same set.
  */
 export function useStatusThread(thread: PluginSidebarThread): PluginSidebarThread {
   const descendantAsks = useInboxEnvironment().askingParentIds.has(thread.id);
-  return useMemo(
-    () => (descendantAsks && !thread.hasPendingInteraction ? { ...thread, hasPendingInteraction: true } : thread),
-    [thread, descendantAsks],
-  );
+  return useMemo(() => withDescendantQuestion(thread, descendantAsks), [thread, descendantAsks]);
 }
 
 /** The thread as its row should draw it, with this client's draft folded in. */

@@ -168,6 +168,7 @@ function ThreadInboxContent({
     dragOrder,
     expanded: expandedShelves.active,
     activeThreadId: activeListThreadId,
+    askingParentIds,
     projectNameById,
     projectMode: activeSortMode === "project",
     orderReady: status === "ready" && inboxReorder.loaded,

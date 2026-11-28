@@ -36,6 +36,7 @@ export function useInboxProjectGroups({
   dragOrder,
   expanded,
   activeThreadId,
+  askingParentIds,
   projectNameById,
   projectMode,
   orderReady,
@@ -44,6 +45,8 @@ export function useInboxProjectGroups({
   dragOrder: InboxDragOrder | null;
   expanded: boolean;
   activeThreadId: string | null;
+  /** Threads with a descendant waiting on the user, for collapsed groups' dots. */
+  askingParentIds: ReadonlySet<string>;
   projectNameById: ReadonlyMap<string, string>;
   projectMode: boolean;
   // Threads and their saved order are both known, so new projects can be told apart.
@@ -150,7 +153,7 @@ export function useInboxProjectGroups({
   );
   const view = useMemo((): ProjectViewUnit[] => {
     if (expanded) {
-      return projectGroupView(units, collapsedProjects, collapsedEnvironments, activeThreadId);
+      return projectGroupView(units, collapsedProjects, collapsedEnvironments, activeThreadId, askingParentIds);
     }
     // A folded shelf keeps its few rows in their projects' slots.
     const visibleIds = new Set(visibleInbox.map((thread) => thread.id));
@@ -158,7 +161,7 @@ export function useInboxProjectGroups({
       .flatMap((unit) => (unit.kind === "thread" ? [unit.thread] : unit.threads))
       .filter((thread) => visibleIds.has(thread.id))
       .map((thread) => ({ kind: "thread", key: thread.id, thread }));
-  }, [expanded, units, collapsedProjects, collapsedEnvironments, activeThreadId, visibleInbox]);
+  }, [expanded, units, collapsedProjects, collapsedEnvironments, activeThreadId, askingParentIds, visibleInbox]);
   const reorderScope = (key: string): ReorderScope => {
     const visibleKeys = new Set(allOrderUnits(view).map((unit) => unit.key));
     const { units: scopeUnits, parentKey } = siblingScope(reorderUnits, key);

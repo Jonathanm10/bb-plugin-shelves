@@ -103,6 +103,16 @@ export function threadsWithAskingDescendants(threads: readonly PluginSidebarThre
 }
 
 /**
+ * The thread as its row's status reads it: when a descendant waits on the
+ * user (`descendantAsks`, from threadsWithAskingDescendants), that question
+ * counts as the thread's own pending interaction, as T3 Code rolls a
+ * subagent's pending request up to its listed ancestor. Display only.
+ */
+export function withDescendantQuestion(thread: PluginSidebarThread, descendantAsks: boolean): PluginSidebarThread {
+  return descendantAsks && !thread.hasPendingInteraction ? { ...thread, hasPendingInteraction: true } : thread;
+}
+
+/**
  * The same walk over any thread shape, given what counts as asking. The
  * server's thread lists have no row indicator, so `bb shelves list` asks with
  * `hasPendingInteraction` alone.

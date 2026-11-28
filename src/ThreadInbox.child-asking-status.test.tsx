@@ -133,6 +133,27 @@ describe("a parent whose child waits on the user", () => {
     expect(within(row("Parent")).queryByText("Needs you")).toBeNull();
   });
 
+  // The group's dots count what its hidden rows would say, so a folded
+  // project still tells you a child is waiting.
+  it("counts as needing you in a collapsed project's alert dots", async () => {
+    window.localStorage.setItem("shelves:active-sort:v1", "project");
+    window.localStorage.setItem("shelves:project-collapse:v1", JSON.stringify(["proj_1"]));
+    const now = Date.now();
+    renderTree(
+      [
+        thread({ id: "parent", title: "Parent", updatedAt: now }),
+        thread({ id: "child", title: "Child", parentThreadId: "parent", hasPendingInteraction: true, updatedAt: now }),
+        thread({ id: "quiet", title: "Quiet", updatedAt: now }),
+      ],
+      "full",
+    );
+
+    const header = await screen.findByRole("button", { name: "bb (2), 1 need you", expanded: false });
+    expect(
+      [...header.querySelectorAll("[data-group-alert]")].map((dot) => dot.getAttribute("data-group-alert")),
+    ).toEqual(["needs-you"]);
+  });
+
   it("agrees in the hover card, for the parent and the child on the way down", async () => {
     const now = Date.now();
     renderTree(
