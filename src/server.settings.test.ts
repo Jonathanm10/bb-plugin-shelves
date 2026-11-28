@@ -221,6 +221,20 @@ it("drops the removed attention setting from stored settings on the next save", 
   expect(column()).toEqual(columnBefore);
 });
 
+it("saves a stale tab's edits that still carry the removed attention setting", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "shelves" });
+  await plugin(bb);
+  disposers.push(() => harness.lifecycle.dispose());
+  await expect(
+    harness.behavior.callRpc("updateSidebarSettings", { dockShelves: false, showRunningChildrenWhenCollapsed: true }),
+  ).resolves.toEqual({ ...DEFAULT_SIDEBAR_SETTINGS, dockShelves: false });
+  const { settings_json: stored } = bb.storage
+    .database()
+    .prepare("SELECT settings_json FROM sidebar_settings")
+    .get() as { settings_json: string };
+  expect(JSON.parse(stored)).not.toHaveProperty("showRunningChildrenWhenCollapsed");
+});
+
 it("defaults missing and invalid JSON fields without losing valid settings", async () => {
   const { bb, harness } = createFakePluginHost({ pluginId: "shelves" });
   await plugin(bb);

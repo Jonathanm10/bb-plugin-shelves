@@ -110,7 +110,7 @@ export function createServerHandlers(
     async getSidebarSettings() {
       return readSidebarSettings();
     },
-    async updateSidebarSettings(values) {
+    async updateSidebarSettings({ showRunningChildrenWhenCollapsed: _removed, ...values }) {
       const stored = readSidebarSettings();
       const next = { ...stored, ...values };
       // Keep the legacy switch in step with thread display, both ways.

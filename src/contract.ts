@@ -94,9 +94,9 @@ export const threadInboxRpcContract = defineRpcContract({
     output: sidebarSettingsSchema,
   },
   updateSidebarSettings: {
-    // Save only edited fields. Full payloads from older clients remain valid
-    // unless they carry a removed setting.
-    input: sidebarSettingsSchema.partial(),
+    // Save only edited fields. Full payloads from older clients remain valid;
+    // a stale tab may still send the removed attention setting, which is dropped.
+    input: sidebarSettingsSchema.partial().extend({ showRunningChildrenWhenCollapsed: z.boolean().optional() }),
     output: sidebarSettingsSchema,
   },
   listLifecycle: {
