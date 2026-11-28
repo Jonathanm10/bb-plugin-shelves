@@ -95,7 +95,7 @@ export function unitsAtScope(units: readonly ProjectUnit[], parentKey: string | 
   return parent?.kind === "group" ? groupChildren(parent) : [];
 }
 
-const ALERT_KINDS: readonly GroupAlert["kind"][] = ["failed", "needs-you", "done"];
+const ALERT_KINDS: readonly GroupAlert["kind"][] = ["needs-you", "failed", "done"];
 
 /**
  * News among the threads a collapsed group hides, most urgent first. Each row

@@ -228,8 +228,8 @@ describe("projectGroupView alerts", () => {
   it("counts the news a collapsed group hides, most urgent first, leaving out work", () => {
     expect(view(["p"])[0]).toMatchObject({
       alerts: [
-        { kind: "failed", count: 2 },
         { kind: "needs-you", count: 1 },
+        { kind: "failed", count: 2 },
         { kind: "done", count: 1 },
       ],
     });

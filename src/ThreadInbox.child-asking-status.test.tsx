@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import type { PluginSdkApp, PluginSidebarThread } from "@get-bb/plugin-sdk/app";
 import { renderSlot } from "./test-slot";
 import { defaultSidebarSettings, inbox, listProps, loadInboxApp, thread } from "./test-inbox";
@@ -152,6 +152,66 @@ describe("a parent whose child waits on the user", () => {
     expect(
       [...header.querySelectorAll("[data-group-alert]")].map((dot) => dot.getAttribute("data-group-alert")),
     ).toEqual(["needs-you"]);
+  });
+
+  it("outranks a hidden parent's own failure in a collapsed project's dots, as T3 Code's folder dot does", async () => {
+    window.localStorage.setItem("shelves:active-sort:v1", "project");
+    window.localStorage.setItem("shelves:project-collapse:v1", JSON.stringify(["proj_1"]));
+    const now = Date.now();
+    renderTree(
+      [
+        thread({ id: "parent", title: "Parent", indicator: "unread-error", updatedAt: now }),
+        thread({ id: "child", title: "Child", parentThreadId: "parent", hasPendingInteraction: true, updatedAt: now }),
+        thread({ id: "quiet", title: "Quiet", updatedAt: now }),
+      ],
+      "full",
+    );
+
+    const header = await screen.findByRole("button", { name: "bb (2), 1 need you", expanded: false });
+    expect(
+      [...header.querySelectorAll("[data-group-alert]")].map((dot) => dot.getAttribute("data-group-alert")),
+    ).toEqual(["needs-you"]);
+  });
+
+  it("says Needs you on a parent snoozed while its child waited, in place of its wake time", async () => {
+    const now = Date.now();
+    renderSlot(inbox, listProps, {
+      sidebarThreads: {
+        status: "ready",
+        projects,
+        threads: [
+          thread({ id: "parent", title: "Parent", updatedAt: now }),
+          thread({
+            id: "child",
+            title: "Child",
+            parentThreadId: "parent",
+            hasPendingInteraction: true,
+            updatedAt: now,
+          }),
+        ],
+      },
+      rpc: {
+        getSidebarSettings: () => ({ ...defaultSidebarSettings, inactiveThreadsEnabled: false }),
+        listLifecycle: () => ({
+          // Snoozed while the child already waited, so the question does not wake it.
+          rows: [
+            {
+              threadId: "parent",
+              settledAt: null,
+              snoozedUntil: now + 2 * 60 * 60 * 1000,
+              snoozedAt: now,
+              snoozedPendingInteraction: true,
+            },
+          ],
+        }),
+      },
+    });
+
+    const shelf = await screen.findByRole("region", { name: "Snoozed" });
+    fireEvent.click(within(shelf).getByRole("button"));
+    expect(within(shelf).getByLabelText("Needs you").textContent).toBe("Needs you");
+    expect(within(shelf).queryByText("2h")).toBeNull();
+    expect(within(shelf).getByLabelText("Wake thread now")).toBeDefined();
   });
 
   it("agrees in the hover card, for the parent and the child on the way down", async () => {

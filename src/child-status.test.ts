@@ -6,9 +6,10 @@ import { sidebarThread as thread } from "./test-fixtures";
 const kind = (candidate: PluginSidebarThread) => childStatusKind(candidate);
 
 describe("childStatusKind", () => {
-  it("ranks failure over a raised hand over done, and has no word for live work", () => {
-    expect(kind(thread({ indicator: "unread-error", hasPendingInteraction: true }))).toBe("failed");
-    expect(kind(thread({ queuedWork: "failed", hasPendingInteraction: true }))).toBe("failed");
+  it("ranks a raised hand over failure over done, and has no word for live work", () => {
+    expect(kind(thread({ indicator: "unread-error", hasPendingInteraction: true }))).toBe("needs-you");
+    expect(kind(thread({ queuedWork: "failed", hasPendingInteraction: true }))).toBe("needs-you");
+    expect(kind(thread({ indicator: "unread-error" }))).toBe("failed");
     expect(kind(thread({ hasPendingInteraction: true }))).toBe("needs-you");
     expect(kind(thread({ indicator: "waiting-for-input" }))).toBe("needs-you");
     expect(kind(thread({ indicator: "unread-success" }))).toBe("done");

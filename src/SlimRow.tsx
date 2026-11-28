@@ -37,7 +37,9 @@ export const SlimRow = memo(function SlimRow({
   wakeAt: number | null;
   now: number;
 }) {
-  const { projectNameById, snoozePresets, lifecycle } = useInboxEnvironment();
+  const { projectNameById, snoozePresets, lifecycle, askingParentIds } = useInboxEnvironment();
+  // A waiting child outranks the wake time or parked age, as the old badge did.
+  const descendantAsks = askingParentIds.has(thread.id);
   const { onNavigate, settleThread, snoozeThread } = useInboxActions();
   // Another plugin's running status keeps the thread where it is.
   const canShelve = !useRowStatusRuns(thread.id);
@@ -92,7 +94,9 @@ export const SlimRow = memo(function SlimRow({
               ) : (
                 <span className="pointer-events-none relative flex min-w-5 shrink-0 items-center justify-end tabular-nums text-2xs text-muted-foreground/60 [@media(hover:none)]:gap-2">
                   <span className="flex items-center transition-opacity duration-150 ease-out [@media(hover:hover)]:group-hover/slim:opacity-0 motion-reduce:transition-none">
-                    {shelf === "parked" && parkedAt != null ? (
+                    {descendantAsks ? (
+                      <StatusOrTime thread={thread} now={now} />
+                    ) : shelf === "parked" && parkedAt != null ? (
                       `Waiting ${Math.max(0, Math.floor((now - parkedAt) / 86_400_000))}d`
                     ) : shelf === "snoozed" && wakeAt !== null ? (
                       snoozeWakeLabel(wakeAt, now)
