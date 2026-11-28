@@ -113,7 +113,7 @@ are deleted during teardown.
 Each behavior test resets pin/read/lifecycle/order state through the scratch
 CLI and plugin RPC, then gets a new browser context. The suite covers native
 thread navigation/actions, pinned and manual ordering, Snooze/Wake, Settle/Undo,
-legacy Parked/Resume, project filtering, child expansion, settings persistence,
+legacy Parked/Resume, project filtering, parent rows standing for their children, settings persistence,
 and live updates across windows and reconnects. It checks native toast styling,
 mobile navigation, grouping, and shelf motion as well as the core flows below.
 Server assertions check native pin/idle/parent state and plugin filing/settings.
@@ -121,7 +121,7 @@ No production test IDs were added. Visual captures use the existing
 `data-shelves-root` marker because the plugin container has no accessible role.
 
 `seeds.mjs` creates separate scratch projects/worktrees for filtering and grouping,
-and an idle parent with two idle children for the child-chip flow. Fixtures delete
+and an idle parent with two idle children for the parent-row flow. Fixtures delete
 these extra projects/threads even when assertions fail. Children are assigned
 through the sidebar's Parent menu after their empty turns stop. Parent assignment
 can asynchronously send ownership notifications that start an agent turn, so this
