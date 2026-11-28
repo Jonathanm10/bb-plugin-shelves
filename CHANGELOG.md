@@ -4,6 +4,10 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 
 ## [Unreleased]
 
+### Changed
+
+- The e2e seeds leave the model to BB's default for Codex instead of naming `gpt-5`, which newer Codex CLIs no longer know. Fixture threads no longer log "Model metadata for `gpt-5` not found", and an opened fixture thread no longer shows it.
+
 ## [0.1.0]
 
 First release under the Shelves name.
