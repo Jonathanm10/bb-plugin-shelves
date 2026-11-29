@@ -62,6 +62,7 @@ test("a wide row menu stays on a phone screen wherever it opens", async ({ page,
       .getByRole("menuitem")
       .evaluateAll((items) => items.slice(0, 2).map((item) => item.getBoundingClientRect().height));
     expect(first, `long item height after a press at x=${x} on a ${width}px screen`).toBe(second);
+    expect(await menu.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }
