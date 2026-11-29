@@ -5,20 +5,19 @@ import { useSnoozeCommands } from "./useSnoozeCommands";
 
 /**
  * The row actions that file a thread away, plus the palette commands that run
- * through them. Leaving the open thread for a shelf lands on New thread.
+ * through them. Leaving the open thread for a shelf lands on New thread and
+ * leaves the mobile drawer open: filing is not opening a thread.
  */
 export function useShelveActions({
   threads,
   scope,
   lifecycle,
   activeThreadId,
-  onNavigate,
 }: {
   threads: readonly PluginSidebarThread[];
   scope: readonly string[];
   lifecycle: LifecycleApi;
   activeThreadId: string | null;
-  onNavigate: () => void;
 }) {
   const navigate = useBbNavigate();
   const activeThreadIdRef = useRef(activeThreadId);
@@ -31,9 +30,8 @@ export function useShelveActions({
 
       // Never land on a thread the user did not pick.
       navigate.toCompose({ projectId: thread.projectId, focusPrompt: true });
-      onNavigate();
     },
-    [navigate, onNavigate],
+    [navigate],
   );
 
   const settleThread = useCallback(

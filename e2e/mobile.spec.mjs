@@ -101,3 +101,28 @@ test("row submenus stay on a phone screen wherever the menu opens", async ({ pag
     }
   }
 });
+
+test("settling the open thread keeps the phone sidebar open", async ({ page, request }) => {
+  await reset(request);
+  const [open] = fixture.threads;
+  await page.goto(new URL(`/projects/${fixture.projectId}/threads/${open.id}`, fixture.url).href);
+  const toggle = page.getByRole("button", { name: /Toggle sidebar/i });
+  await toggle.tap();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const row = link(page, open.title).locator("xpath=..");
+  await expect(row.getByRole("button", { name: "Settle thread" })).toBeVisible();
+  await page.screenshot({ path: "e2e-artifacts/screenshots/settle-open-1-before.png" });
+  await row.getByRole("button", { name: "Settle thread" }).tap();
+  // The thread behind the drawer leaves for New thread; the drawer stays.
+  await expect(page).not.toHaveURL(new RegExp(open.id));
+  await expect(link(page, open.title)).toHaveCount(0);
+  // A closed drawer still counts as visible and in the viewport to Playwright,
+  // so ask whether a remaining row is what a tap at its center would hit.
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: "e2e-artifacts/screenshots/settle-open-2-after.png" });
+  const underTap = (node) => {
+    const rect = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  };
+  expect(await link(page, fixture.threads[1].title).evaluate(underTap)).toBe(true);
+});
