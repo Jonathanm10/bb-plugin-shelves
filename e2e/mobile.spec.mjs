@@ -32,11 +32,17 @@ test("a wide row menu stays on a phone screen wherever it opens", async ({ page,
   await page.getByRole("button", { name: /Toggle sidebar/i }).tap();
   const row = link(page, fixture.threads[0].title);
   await expect(row).toBeVisible();
-  const box = await row.boundingBox();
-  const { width } = page.viewportSize();
   const menu = page.getByRole("menu", { name: "Thread actions", exact: true });
   // Left of center, center, and right of center: at center neither side has room.
-  for (const x of [120, 200, 280]) {
+  // On a 320px screen neither side has even the menu's usual 176px minimum.
+  for (const [width, x] of [
+    [390, 120],
+    [390, 200],
+    [390, 280],
+    [320, 160],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    const box = await row.boundingBox();
     await row.click({ button: "right", position: { x: x - box.x, y: box.height / 2 } });
     await expect(menu).toBeVisible();
     // Another plugin's action can carry a long label, such as bb's "New thread on <branch>".
@@ -46,8 +52,10 @@ test("a wide row menu stays on a phone screen wherever it opens", async ({ page,
       .evaluate((item) => item.append(" on feature/bb-env-setup"));
     await expect(async () => {
       const rect = await menu.boundingBox();
-      expect(rect.x, `menu left edge after a press at x=${x}`).toBeGreaterThanOrEqual(0);
-      expect(rect.x + rect.width, `menu right edge after a press at x=${x}`).toBeLessThanOrEqual(width);
+      expect(rect.x, `menu left edge after a press at x=${x} on a ${width}px screen`).toBeGreaterThanOrEqual(0);
+      expect(rect.x + rect.width, `menu right edge after a press at x=${x} on a ${width}px screen`).toBeLessThanOrEqual(
+        width,
+      );
     }).toPass({ timeout: 2_000 });
     // The long label wraps inside the menu instead of spilling past it.
     expect(await menu.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
