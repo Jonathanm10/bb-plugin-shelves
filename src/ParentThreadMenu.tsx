@@ -8,6 +8,8 @@ import { Icon } from "./components/Icon";
 import { threadDisplayTitle } from "./inbox";
 import { usePortalScopeProps } from "./lib/portal-scope";
 import { parentCandidates } from "./parent-threads";
+import { fitMenuOnScreen } from "./lib/menu-fit";
+import { cn } from "./lib/utils";
 
 export function ParentThreadMenu({ thread }: { thread: PluginSidebarThread }) {
   const { projects, threads } = useSidebarThreads();
@@ -91,7 +93,10 @@ export function ParentThreadMenu({ thread }: { thread: PluginSidebarThread }) {
           ref={contentRef}
           aria-label="Assign parent thread"
           sideOffset={4}
-          className="z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className={cn(
+            fitMenuOnScreen,
+            "z-50 w-72 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          )}
         >
           <div className="mb-1 flex items-center gap-2 border-b border-border px-2 py-2">
             <Icon name="Search" className="size-4 shrink-0 text-muted-foreground" />

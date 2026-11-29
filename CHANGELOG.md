@@ -10,7 +10,7 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 
 ### Fixed
 
-- On a phone, a row's menu stays on screen wherever you press. Its submenus can still run past the edge. A long item such as "New thread on feature/bb-env-setup" wraps instead of pushing the menu past the edge.
+- On a phone, a row's menu and its submenus stay on screen wherever you press. A menu with no room beside the press slides back on screen at full width, as in T3 Code, so long items stay on one line and a submenu can cover part of the menu.
 
 ## [0.1.0]
 

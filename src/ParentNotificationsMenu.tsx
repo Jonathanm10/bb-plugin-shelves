@@ -4,6 +4,8 @@ import { useSdk, type PluginSidebarThread } from "@get-bb/plugin-sdk/app";
 import { errorDetail, toast } from "./lib/toast";
 import { Icon } from "./components/Icon";
 import { usePortalScopeProps } from "./lib/portal-scope";
+import { fitMenuOnScreen } from "./lib/menu-fit";
+import { cn } from "./lib/utils";
 
 type ParentNotifications = "auto" | "stuck" | "off";
 
@@ -98,7 +100,10 @@ export function ParentNotificationsMenu({
           {...portalScope}
           aria-label="Parent notifications"
           sideOffset={4}
-          className="z-50 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className={cn(
+            fitMenuOnScreen,
+            "z-50 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          )}
         >
           <ContextMenu.Label className="px-2 py-1 text-xs text-muted-foreground">
             Wake the parent thread on
