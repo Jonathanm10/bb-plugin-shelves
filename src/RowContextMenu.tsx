@@ -130,7 +130,7 @@ function RowMenuContents({
             event.preventDefault();
             rename();
           }}
-          className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className="z-50 min-w-44 max-w-[var(--radix-context-menu-content-available-width)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
         >
           <PluginGroups groups={pluginGroups} before={GROUPS.open} />
           <PluginItems entries={pluginGroups.get(GROUPS.open)?.leading} />
