@@ -10,6 +10,7 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 
 ### Fixed
 
+- On a phone, settling or snoozing the open thread keeps the sidebar open. The thread behind it still moves to New thread.
 - On a phone, a row's menu and its submenus stay on screen wherever you press. A menu with no room beside the press slides back on screen at full width, as in T3 Code, so long items stay on one line and a submenu can cover part of the menu.
 
 ## [0.1.0]

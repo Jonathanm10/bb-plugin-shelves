@@ -332,7 +332,6 @@ function ThreadInboxContent({
     scope,
     lifecycle,
     activeThreadId,
-    onNavigate,
   });
 
   const inboxContext = useInboxContextValues({

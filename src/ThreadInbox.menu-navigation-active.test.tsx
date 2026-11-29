@@ -58,39 +58,42 @@ describe("row context menu", () => {
     it.each([
       ["an Active", false],
       ["a Pinned", true],
-    ])("starts a new thread in the project when leaving %s thread", async (_label, isPinned) => {
-      let navigated = 0;
-      const rendered = renderSlot(
-        inbox,
-        {
-          ...listProps,
-          activeThreadId: "current",
-          onNavigate: () => (navigated += 1),
-        },
-        {
-          sidebarThreads: {
-            status: "ready",
-            threads: [
-              thread({ id: "pin", title: "Other pin", isPinned: true }),
-              thread({ id: "current", title: "Current", createdAt: 20, isPinned }),
-              thread({ id: "next", title: "Next", createdAt: 10 }),
-            ],
-            projects: [{ id: "proj_1", name: "bb", isPersonal: false, href: "", settingsHref: "" }],
+    ])(
+      "starts a new thread in the project when leaving %s thread, and keeps the drawer open",
+      async (_label, isPinned) => {
+        let navigated = 0;
+        const rendered = renderSlot(
+          inbox,
+          {
+            ...listProps,
+            activeThreadId: "current",
+            onNavigate: () => (navigated += 1),
           },
-          rpc: {
-            listLifecycle: () => ({ rows: [] }),
-            [action]: () => ({ ok: true, reclaim: SETTLED_NOTHING }),
+          {
+            sidebarThreads: {
+              status: "ready",
+              threads: [
+                thread({ id: "pin", title: "Other pin", isPinned: true }),
+                thread({ id: "current", title: "Current", createdAt: 20, isPinned }),
+                thread({ id: "next", title: "Next", createdAt: 10 }),
+              ],
+              projects: [{ id: "proj_1", name: "bb", isPersonal: false, href: "", settingsHref: "" }],
+            },
+            rpc: {
+              listLifecycle: () => ({ rows: [] }),
+              [action]: () => ({ ok: true, reclaim: SETTLED_NOTHING }),
+            },
           },
-        },
-      );
+        );
 
-      await parkFromMenu(await screen.findByText("Current"), action);
-      await waitFor(() =>
-        expect(rendered.navigateCalls).toEqual([
-          { method: "toCompose", options: { projectId: "proj_1", focusPrompt: true } },
-        ]),
-      );
-      expect(navigated).toBe(1);
-    });
+        await parkFromMenu(await screen.findByText("Current"), action);
+        await waitFor(() =>
+          expect(rendered.navigateCalls).toEqual([
+            { method: "toCompose", options: { projectId: "proj_1", focusPrompt: true } },
+          ]),
+        );
+        expect(navigated).toBe(0);
+      },
+    );
   });
 });
