@@ -57,9 +57,47 @@ test("a wide row menu stays on a phone screen wherever it opens", async ({ page,
         width,
       );
     }).toPass({ timeout: 2_000 });
-    // The long label wraps inside the menu instead of spilling past it.
+    // The menu slides into view at its full width, so the long label stays on one line.
+    const [first, second] = await menu
+      .getByRole("menuitem")
+      .evaluateAll((items) => items.slice(0, 2).map((item) => item.getBoundingClientRect().height));
+    expect(first, `long item height after a press at x=${x} on a ${width}px screen`).toBe(second);
     expect(await menu.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
+  }
+});
+
+test("row submenus stay on a phone screen wherever the menu opens", async ({ page, request }) => {
+  await reset(request);
+  await page.goto(fixture.url);
+  await page.getByRole("button", { name: /Toggle sidebar/i }).tap();
+  const row = link(page, fixture.threads[0].title);
+  await expect(row).toBeVisible();
+  const menu = page.getByRole("menu", { name: "Thread actions", exact: true });
+  for (const [width, x] of [
+    [390, 120],
+    [390, 200],
+    [390, 280],
+    [320, 160],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    for (const name of ["Parent", "Project", "Snooze", "Notifications", "Copy"]) {
+      const box = await row.boundingBox();
+      await row.click({ button: "right", position: { x: x - box.x, y: box.height / 2 } });
+      await expect(menu).toBeVisible();
+      await menu.getByRole("menuitem", { name, exact: true }).tap();
+      const submenu = page.getByRole("menu", { name, exact: true });
+      await expect(submenu).toBeVisible();
+      await expect(async () => {
+        const rect = await submenu.boundingBox();
+        const where = `${name} submenu after a press at x=${x} on a ${width}px screen`;
+        expect(rect.x, `${where}: left edge`).toBeGreaterThanOrEqual(0);
+        expect(rect.x + rect.width, `${where}: right edge`).toBeLessThanOrEqual(width);
+      }).toPass({ timeout: 2_000 });
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+      await expect(menu).toBeHidden();
+    }
   }
 });

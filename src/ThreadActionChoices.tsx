@@ -4,6 +4,7 @@ import { BbIcon } from "./bb-sdk";
 import { Icon } from "./components/Icon";
 import { cn } from "./lib/utils";
 import { usePortalScopeProps } from "./lib/portal-scope";
+import { fitMenuOnScreen } from "./lib/menu-fit";
 
 const itemClassName = cn(
   "flex cursor-pointer items-center gap-2 rounded-md px-2 py-[0.3125rem] text-xs outline-none",
@@ -30,7 +31,10 @@ export function ThreadActionChoices({ action }: { action: PluginBoundThreadActio
           {...portalScope}
           aria-label={action.label}
           sideOffset={4}
-          className="z-50 min-w-40 max-w-64 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className={cn(
+            fitMenuOnScreen,
+            "z-50 min-w-40 max-w-64 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          )}
         >
           {action.choices?.items.map((choice) => (
             <ContextMenu.Item

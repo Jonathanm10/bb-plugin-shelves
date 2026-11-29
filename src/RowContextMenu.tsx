@@ -13,6 +13,7 @@ import { Icon, type IconName } from "./components/Icon";
 import { cn } from "./lib/utils";
 import { usePortalScopeProps } from "./lib/portal-scope";
 import { formatSnoozeWakeTime, resolveConfiguredSnoozePreset, type ConfiguredSnoozePreset } from "./lifecycle";
+import { fitMenuOnScreen } from "./lib/menu-fit";
 
 type RowContextMenuProps = {
   thread: PluginSidebarThread;
@@ -130,7 +131,10 @@ function RowMenuContents({
             event.preventDefault();
             rename();
           }}
-          className="z-50 min-w-[min(11rem,var(--radix-context-menu-content-available-width))] max-w-[var(--radix-context-menu-content-available-width)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className={cn(
+            fitMenuOnScreen,
+            "z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          )}
         >
           <PluginGroups groups={pluginGroups} before={GROUPS.open} />
           <PluginItems entries={pluginGroups.get(GROUPS.open)?.leading} />
@@ -150,7 +154,10 @@ function RowMenuContents({
                   {...portalScope}
                   aria-label="Project actions"
                   sideOffset={4}
-                  className="z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+                  className={cn(
+                    fitMenuOnScreen,
+                    "z-50 min-w-44 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+                  )}
                 >
                   <ContextMenu.Label className="max-w-64 truncate px-2 py-1 text-xs text-muted-foreground">
                     {project?.name}
@@ -344,7 +351,10 @@ function CopySubmenu({ thread, onCopyLink }: { thread: PluginSidebarThread; onCo
           {...portalScope}
           aria-label="Copy thread data"
           sideOffset={4}
-          className="z-50 min-w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className={cn(
+            fitMenuOnScreen,
+            "z-50 min-w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          )}
         >
           <Item onSelect={onCopyLink}>Copy thread link</Item>
           {branchName ? <Item onSelect={() => copy(branchName)}>Copy branch</Item> : null}
@@ -382,7 +392,10 @@ function SnoozeSubmenu({
           {...portalScope}
           aria-label="Snooze times"
           sideOffset={4}
-          className="z-50 min-w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md"
+          className={cn(
+            fitMenuOnScreen,
+            "z-50 min-w-40 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-md",
+          )}
         >
           {presets.map((preset) => {
             const wake = resolveConfiguredSnoozePreset(preset);
