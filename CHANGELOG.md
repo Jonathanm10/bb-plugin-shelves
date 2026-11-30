@@ -6,11 +6,12 @@ Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thr
 
 ### Changed
 
+- Settling or snoozing the open thread opens the row below it on its Pinned, Active or Working shelf, or the row above when it was the last, as Gmail does after an archive. New thread opens only when the shelf has no other row.
 - The e2e seeds leave the model to BB's default for Codex instead of naming `gpt-5`, which newer Codex CLIs no longer know. Fixture threads no longer log "Model metadata for `gpt-5` not found", and an opened fixture thread no longer shows it.
 
 ### Fixed
 
-- On a phone, settling or snoozing the open thread keeps the sidebar open. The thread behind it still moves to New thread.
+- On a phone, settling or snoozing the open thread keeps the sidebar open.
 - On a phone, a row's menu and its submenus stay on screen wherever you press. A menu with no room beside the press slides back on screen at full width, as in T3 Code, so long items stay on one line and a submenu can cover part of the menu.
 
 ## [0.1.0]

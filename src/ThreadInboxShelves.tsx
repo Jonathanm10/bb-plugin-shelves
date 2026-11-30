@@ -136,7 +136,7 @@ export function CollapsibleShelf({
   hidden?: boolean;
 }) {
   return (
-    <section aria-label={label} hidden={hidden}>
+    <section data-shelf="" aria-label={label} hidden={hidden}>
       <div className="relative">
         <button
           type="button"
