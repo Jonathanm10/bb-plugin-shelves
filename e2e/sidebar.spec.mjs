@@ -58,6 +58,31 @@ test("a row click opens the thread in place and keeps its Full Screen", async ({
   expect(await page.evaluate((key) => window.localStorage.getItem(key), fullScreenKey)).toBe("true");
 });
 
+// Settling the open thread opens the row below through its link, as a click would, so its Full Screen stays.
+test("settling the open thread opens the row below and keeps its Full Screen", async ({ page }) => {
+  const fullScreenKey = `bb.thread.conversation.collapsed-${encodeURIComponent(birch.id)}`;
+  const savedFullScreen = () => page.evaluate((key) => window.localStorage.getItem(key), fullScreenKey);
+  await page.evaluate((key) => window.localStorage.setItem(key, "true"), fullScreenKey);
+  const rows = shelf(page, "Active").getByRole("link");
+  await expect(rows.nth(0)).toHaveAttribute("aria-label", atlas.title);
+  await expect(rows.nth(1)).toHaveAttribute("aria-label", birch.title);
+  await link(page, atlas.title).click();
+  await expect(page).toHaveURL(new RegExp(`/threads/${atlas.id}$`));
+  await page.evaluate(() => {
+    window.__bbThreadInboxSamePage = true;
+  });
+  expect(await savedFullScreen()).toBe("true");
+  const actions = await menu(page, atlas.title);
+  await page.screenshot({ path: "e2e-artifacts/screenshots/settle-full-screen-1-before.png" });
+  await actions.getByRole("menuitem", { name: "Settle", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/threads/${birch.id}$`));
+  await expect(link(page, birch.title)).toHaveAttribute("aria-current", "page");
+  await expect(link(page, atlas.title)).toHaveCount(0);
+  expect(await page.evaluate(() => window.__bbThreadInboxSamePage)).toBe(true);
+  expect(await savedFullScreen()).toBe("true");
+  await page.screenshot({ path: "e2e-artifacts/screenshots/settle-full-screen-2-after.png" });
+});
+
 // bb owns the hold delay, numbering, and pill; the sidebar draws what it assigns.
 test("holding the shortcut modifier shows bb's jump keys on sidebar rows", async ({ page }) => {
   const modifier = process.platform === "darwin" ? "Meta" : "Control";
