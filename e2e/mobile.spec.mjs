@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import { test, fixture, reset, link } from "./helpers.mjs";
+import { test, fixture, reset, link, shelf } from "./helpers.mjs";
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "no-preference" });
 
@@ -102,20 +102,30 @@ test("row submenus stay on a phone screen wherever the menu opens", async ({ pag
   }
 });
 
-test("settling the open thread keeps the phone sidebar open", async ({ page, request }) => {
+test("settling the top open thread opens the row below and keeps the phone sidebar open", async ({ page, request }) => {
   await reset(request);
-  const [open] = fixture.threads;
-  await page.goto(new URL(`/projects/${fixture.projectId}/threads/${open.id}`, fixture.url).href);
+  await page.goto(fixture.url);
   const toggle = page.getByRole("button", { name: /Toggle sidebar/i });
+  await toggle.tap();
+  await expect(shelf(page, "Active").getByRole("link")).toHaveCount(fixture.threads.length);
+  const [open, next] = (
+    await shelf(page, "Active")
+      .getByRole("link")
+      .evaluateAll((links) => links.map((node) => node.getAttribute("aria-label")))
+  ).map((title) => fixture.threads.find((thread) => thread.title === title));
+  await link(page, open.title).tap();
+  await expect(page).toHaveURL(new RegExp(open.id));
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.tap();
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   const row = link(page, open.title).locator("xpath=..");
   await expect(row.getByRole("button", { name: "Settle thread" })).toBeVisible();
   await page.screenshot({ path: "e2e-artifacts/screenshots/settle-open-1-before.png" });
   await row.getByRole("button", { name: "Settle thread" }).tap();
-  // The thread behind the drawer leaves for New thread; the drawer stays.
-  await expect(page).not.toHaveURL(new RegExp(open.id));
+  // The thread behind the drawer moves to the row below; the drawer stays.
+  await expect(page).toHaveURL(new RegExp(next.id));
   await expect(link(page, open.title)).toHaveCount(0);
+  await expect(link(page, next.title)).toHaveAttribute("aria-current", "page");
   // A closed drawer still counts as visible and in the viewport to Playwright,
   // so ask whether a remaining row is what a tap at its center would hit.
   await page.waitForTimeout(500);
@@ -124,5 +134,5 @@ test("settling the open thread keeps the phone sidebar open", async ({ page, req
     const rect = node.getBoundingClientRect();
     return node.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
   };
-  expect(await link(page, fixture.threads[1].title).evaluate(underTap)).toBe(true);
+  expect(await link(page, next.title).evaluate(underTap)).toBe(true);
 });
