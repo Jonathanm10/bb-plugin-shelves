@@ -2,7 +2,7 @@
 
 Shelves started as a fork of [Thread Inbox](https://github.com/ysskrishna/bb-thread-inbox) 0.1.1. That project's changelog holds the earlier history.
 
-## [Unreleased]
+## [0.2.0]
 
 ### Changed
 

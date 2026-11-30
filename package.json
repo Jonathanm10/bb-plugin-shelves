@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-shelves",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "A BB sidebar with Working, Active and Settled shelves, snooze, and automatic settling.",
   "license": "MIT",
