@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderSlot } from "./test-slot";
 import { inbox, SETTLED_NOTHING, thread, listProps, parkFromMenu, loadInboxApp } from "./test-inbox";
 
@@ -15,7 +15,7 @@ describe("row context menu", () => {
     ["Snoozed", "settle"],
     ["Settled", "snooze"],
   ] as const)("%s compact card: %s", (shelf, action) => {
-    it("starts a new thread in the project", async () => {
+    it("starts a new thread in the project, even with another row on the shelf", async () => {
       const now = Date.now();
       const rendered = renderSlot(
         inbox,
@@ -25,6 +25,7 @@ describe("row context menu", () => {
             status: "ready",
             threads: [
               thread({ id: "current", title: "Current" }),
+              thread({ id: "sibling", title: "Sibling" }),
               thread({ id: "pin", title: "Pin", isPinned: true }),
               thread({ id: "active", title: "Active" }),
             ],
@@ -32,15 +33,13 @@ describe("row context menu", () => {
           },
           rpc: {
             listLifecycle: () => ({
-              rows: [
-                {
-                  threadId: "current",
-                  parkedAt: shelf === "Parked" ? now : null,
-                  settledAt: shelf === "Settled" ? now : null,
-                  snoozedUntil: shelf === "Snoozed" ? now + 60_000 : null,
-                  snoozedAt: shelf === "Snoozed" ? now : null,
-                },
-              ],
+              rows: ["current", "sibling"].map((threadId) => ({
+                threadId,
+                parkedAt: shelf === "Parked" ? now : null,
+                settledAt: shelf === "Settled" ? now : null,
+                snoozedUntil: shelf === "Snoozed" ? now + 60_000 : null,
+                snoozedAt: shelf === "Snoozed" ? now : null,
+              })),
             }),
             [action]: () => ({ ok: true, reclaim: SETTLED_NOTHING }),
           },
@@ -48,6 +47,8 @@ describe("row context menu", () => {
       );
 
       const region = await screen.findByRole("region", { name: shelf });
+      fireEvent.click(within(region).getByRole("button", { expanded: false }));
+      await within(region).findByText("Sibling");
       await parkFromMenu(within(region).getByText("Current"), action);
       await waitFor(() =>
         expect(rendered.navigateCalls).toEqual([
