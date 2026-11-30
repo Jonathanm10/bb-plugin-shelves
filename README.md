@@ -27,7 +27,7 @@ Requires **BB 0.49.0 or newer**.
 Install **Shelves** from the plugin marketplace in BB's settings, then make it the sidebar with the second command below. Or do both from the command line:
 
 ```sh
-bb plugin install git:https://github.com/Jonathanm10/bb-plugin-shelves.git@^0.1.0
+bb plugin install git:https://github.com/Jonathanm10/bb-plugin-shelves.git@^0.2.0
 bb settings ui set sidebar.threadListProvider shelves/inbox
 ```
 
@@ -43,7 +43,7 @@ Shelves keeps its own data under its own ID. To start it on your settled and sno
 bb plugin disable bb-thread-inbox
 mkdir -p ~/.bb/plugins/shelves
 sqlite3 ~/.bb/plugins/bb-thread-inbox/data.db ".backup '$HOME/.bb/plugins/shelves/data.db'"
-bb plugin install git:https://github.com/Jonathanm10/bb-plugin-shelves.git@^0.1.0
+bb plugin install git:https://github.com/Jonathanm10/bb-plugin-shelves.git@^0.2.0
 bb settings ui set sidebar.threadListProvider shelves/inbox
 ```
 
