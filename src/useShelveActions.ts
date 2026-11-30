@@ -1,5 +1,6 @@
 import { useCallback, useRef } from "react";
 import { useBbNavigate, type PluginSidebarThread } from "@get-bb/plugin-sdk/app";
+import { advanceToRow } from "./lib/row-advance";
 import type { LifecycleApi } from "./useLifecycle";
 import { useSnoozeCommands } from "./useSnoozeCommands";
 
@@ -34,7 +35,8 @@ export function useShelveActions({
       const parked = await mutation();
       if (!parked || activeThreadIdRef.current !== thread.id) return;
 
-      if (next) navigate.toThread(next);
+      const link = next ? rowLink(next) : undefined;
+      if (link) advanceToRow(link);
       else navigate.toCompose({ projectId: thread.projectId, focusPrompt: true });
     },
     [navigate, lifecycle],
@@ -63,10 +65,13 @@ function rowNeighbour(order: readonly string[], threadId: string): string | null
 
 /** The thread ids of the rows on `threadId`'s shelf, in the order bb numbers its jump shortcuts. */
 function shelfRowIds(threadId: string): string[] {
-  const row = [...document.querySelectorAll<HTMLElement>(ROW_LINK)].find(
-    (link) => link.dataset.sidebarThreadId === threadId,
-  );
-  const shelf = row?.closest("[data-shelf]");
+  const shelf = rowLink(threadId)?.closest("[data-shelf]");
   if (!shelf) return [];
   return [...shelf.querySelectorAll<HTMLElement>(ROW_LINK)].flatMap((link) => link.dataset.sidebarThreadId ?? []);
+}
+
+function rowLink(threadId: string): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>(ROW_LINK)].find(
+    (link) => link.dataset.sidebarThreadId === threadId,
+  );
 }

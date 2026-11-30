@@ -40,7 +40,7 @@ export function CompactRow({
   isRenaming: boolean;
   onRenamingChange: (editing: boolean) => void;
   /** Runs on a click that bb's link routing opens; it does not navigate. */
-  onOpen: () => void;
+  onOpen: (click: Event) => void;
   rowProps?: HTMLAttributes<HTMLDivElement> & Record<`data-${string}`, string | undefined>;
   linkProps?: Pick<
     ComponentProps<"a">,
@@ -78,7 +78,7 @@ export function CompactRow({
               event.preventDefault();
               return;
             }
-            onOpen();
+            onOpen(event.nativeEvent);
           }}
           onDoubleClick={(event) => {
             event.preventDefault();

@@ -18,6 +18,7 @@ import { ThreadFilingActions } from "./ThreadFilingActions";
 import { cn } from "./lib/utils";
 import { DRAG_LIFT_CLASS } from "./drag-preview";
 import { rowKeyshortcuts } from "./lib/keyshortcuts";
+import { isRowAdvance } from "./lib/row-advance";
 import { RowContextMenu } from "./RowContextMenu";
 import { ProviderGlyph } from "./ProviderGlyph";
 import { STATUS_SLOT_CLASS, StatusOrTime, useWorkingForDisplay } from "./StatusSlot";
@@ -86,6 +87,10 @@ export function ThreadCard({
   const onSettle = () => settleThread(thread);
   const onSnooze = (until: number) => snoozeThread(thread, until);
   const onAcknowledgeWake = () => acknowledgeWake(thread.id);
+  const onOpen = (click: Event) => {
+    if (isWoke) onAcknowledgeWake();
+    if (!isRowAdvance(click)) onNavigate();
+  };
   const shortcut = useSidebarThreadShortcut(thread.id);
   const { splitProps, layout } = useSidebarThreadSplit(thread.id);
   const rowRef = useRef<HTMLLIElement>(null);
@@ -221,10 +226,7 @@ export function ThreadCard({
               isDragging={!!reorder?.isDragging}
               isRenaming={isRenaming}
               onRenamingChange={changeRenaming}
-              onOpen={() => {
-                if (isWoke) onAcknowledgeWake();
-                onNavigate();
-              }}
+              onOpen={onOpen}
               rowProps={{ "data-parent-card": "" }}
               linkProps={{
                 draggable: false,
@@ -303,8 +305,7 @@ export function ThreadCard({
                       event.preventDefault();
                       return;
                     }
-                    if (isWoke) onAcknowledgeWake();
-                    onNavigate();
+                    onOpen(event.nativeEvent);
                   }}
                   onDoubleClick={(event) => {
                     event.preventDefault();
